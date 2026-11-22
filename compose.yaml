@@ -1,0 +1,28 @@
+name: shopshield-demo
+
+services:
+  shopshield:
+    build: .
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      SHOPSHIELD_SECRET_KEY: ${SHOPSHIELD_SECRET_KEY:?Set SHOPSHIELD_SECRET_KEY first}
+      SHOPSHIELD_PUBLIC_URL: ${SHOPSHIELD_PUBLIC_URL:-http://127.0.0.1:5000}
+      SHOPSHIELD_SMTP_HOST: mailpit
+    depends_on:
+      - mailpit
+    volumes:
+      - shopshield-data:/app/instance
+
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mailpit-data:/data
+
+volumes:
+  shopshield-data:
+  mailpit-data:
