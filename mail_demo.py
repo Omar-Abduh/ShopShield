@@ -1,14 +1,26 @@
 import hashlib
 import os
 import secrets
+import smtplib
+from email.message import EmailMessage
 from pathlib import Path
 
 
 def write_confirmation(database_path, base_url, email, token):
+    link = base_url.rstrip('/') + '/verify-email#' + token
+    smtp_host = os.environ.get('SHOPSHIELD_SMTP_HOST')
+    if smtp_host:
+        message = EmailMessage()
+        message['From'] = 'shopshield@example.test'
+        message['To'] = email
+        message['Subject'] = 'Confirm your ShopShield demo account'
+        message.set_content('Open this local demo link and confirm your account:\n' + link)
+        with smtplib.SMTP(smtp_host, 1025, timeout=5) as smtp:
+            smtp.send_message(message)
+        return None
     mailbox = Path(database_path).resolve().parent / 'mailbox'
     mailbox.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = mailbox / (secrets.token_hex(16) + '.eml')
-    link = base_url.rstrip('/') + '/verify-email#' + token
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
         with os.fdopen(descriptor, 'w', encoding='utf-8') as message:
