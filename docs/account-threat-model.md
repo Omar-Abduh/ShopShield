@@ -23,6 +23,7 @@ An anonymous visitor can submit registration or login forms, change request fiel
 | Entry point | Inputs an attacker can control | Expected boundary |
 | --- | --- | --- |
 | `POST /register` | Email, password, CSRF token | Validate input; hash passwords; do not trust form content. |
+| `GET/POST /verify-email` | Confirmation token and CSRF token | Verify an unexpired, unused token; revoke old sessions when confirmation succeeds. |
 | `POST /login` | Email, password, CSRF token, request timing | Authenticate using the stored hash; limit repeated failures. |
 | `GET /account` | Request and session cookie | Require a valid session and load the signed-in user's own record. |
 | `GET/POST /two-factor/setup` | Session cookie, CSRF token, authenticator code | Require a signed-in user and a valid code before enabling the factor. |
@@ -50,7 +51,7 @@ Command: `python3 -m unittest discover -s tests -v` on the local source. Result:
 ## Findings and open risks
 
 1. **Basic login limit has constraints.** `app.py` limits failures by client address. People behind the same address can affect each other, and distributed attempts are not covered. Proxy behavior and concurrent requests have not been tested. Treat stronger abuse protection as future work.
-2. **Second-factor limitations remain.** Optional authenticator-based two-factor login now exists; it is not required for every account. Its secret is stored without application-level encryption in the local SQLite database, and recovery is not implemented. Email verification is still missing.
+2. **Second-factor limitations remain.** Optional authenticator-based two-factor login now exists; it is not required for every account. Its secret is stored without application-level encryption in the local SQLite database, and recovery is not implemented. Email confirmation now uses a local demo mailbox; real email delivery is not implemented.
 3. **Account recovery and administrative permissions are missing.** Review these boundaries when the features exist; the current account test is not proof of complete authorization coverage.
 4. **Browser and transport coverage is incomplete.** Previous local headless browser checks covered the desktop account flow and second-factor setup through the verification page. A complete browser-based second-factor sign-in, accessibility and deployed HTTPS remain unverified. This starter is not ready for public deployment.
 5. **Evidence is incomplete.** No controlled naive-versus-defended demonstration, Burp capture, or timed red-team exercise was performed for this document. The course requires those separately.
@@ -58,3 +59,7 @@ Command: `python3 -m unittest discover -s tests -v` on the local source. Result:
 ## Suggested red-team checks
 
 On the team's own isolated application and during the agreed window, test missing and altered CSRF tokens, incorrect passwords, account isolation, input-length boundaries and repeated login failures. Record the request, expected result, actual status and sanitized evidence. Do not claim a test passed until it was run. Add scenarios for orders, coupons and admin only after those features exist.
+
+## Later local email-confirmation update
+
+The newer, uncommitted Phase 1 work adds local email confirmation for new accounts. Existing accounts must confirm after their next successful password check. Messages are written to a local owner-readable demo mailbox, not emailed. `tests/test_email_confirmation.py` checks selected invalid, expired, replay, legacy-session and mailbox failure cases. The earlier 27-test count above documents the prior review; it is not the latest suite total.
