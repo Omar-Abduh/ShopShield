@@ -2,6 +2,8 @@ import os
 import tempfile
 import unittest
 
+from support_email import confirm_demo_email
+
 from app import create_app, init_db
 
 
@@ -17,6 +19,7 @@ class AccountSecurityTests(unittest.TestCase):
             self.token = session['csrf_token']
         for email in ('one@example.com', 'two@example.com'):
             self.client.post('/register', data={'csrf_token': self.token, 'email': email, 'password': 'a-long-password'})
+            confirm_demo_email(app, self.client, email)
 
     def tearDown(self):
         self.directory.cleanup()

@@ -3,6 +3,8 @@ import tempfile
 import unittest
 
 import pyotp
+from support_email import confirm_demo_email
+
 from app import create_app, get_db, init_db
 
 
@@ -15,6 +17,7 @@ class LogoutRevocationTests(unittest.TestCase):
         self.client = self.app.test_client()
         self.client.get('/register')
         self.client.post('/register', data={'csrf_token': self.token(), 'email': 'demo@example.com', 'password': 'a-long-password'})
+        confirm_demo_email(self.app, self.client, 'demo@example.com')
         self.client.post('/login', data={'csrf_token': self.token(), 'email': 'demo@example.com', 'password': 'a-long-password'})
 
     def tearDown(self):

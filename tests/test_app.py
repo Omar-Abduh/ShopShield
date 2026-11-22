@@ -2,6 +2,8 @@ import os
 import tempfile
 import unittest
 
+from support_email import confirm_demo_email
+
 from app import create_app, init_db
 
 
@@ -26,6 +28,7 @@ class ShopTests(unittest.TestCase):
         token = self.token()
         response = self.client.post('/register', data={'csrf_token': token, 'email': 'test@example.com', 'password': 'a-long-password'})
         self.assertEqual(response.status_code, 302)
+        confirm_demo_email(self.app, self.client, 'test@example.com')
         response = self.client.post('/login', data={'csrf_token': token, 'email': 'test@example.com', 'password': 'a-long-password'})
         self.assertEqual(response.status_code, 302)
         self.assertIn(b'test@example.com', self.client.get('/account').data)
@@ -41,6 +44,7 @@ class ShopTests(unittest.TestCase):
     def test_password_is_hashed_and_logout_requires_csrf(self):
         token = self.token()
         self.client.post('/register', data={'csrf_token': token, 'email': 'test@example.com', 'password': 'a-long-password'})
+        confirm_demo_email(self.app, self.client, 'test@example.com')
         with self.app.app_context():
             from app import get_db
             stored = get_db().execute('SELECT password_hash FROM users').fetchone()[0]

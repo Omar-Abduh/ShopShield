@@ -2,16 +2,18 @@ import os
 import tempfile
 import unittest
 
+from support_email import confirm_demo_email
+
 from app import create_app, init_db
 
 
 class AccountBoundaryTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
-        app = create_app({'TESTING': True, 'DATABASE': os.path.join(self.directory.name, 'test.sqlite'), 'SECRET_KEY': 'test-key'})
-        with app.app_context():
+        self.app = create_app({'TESTING': True, 'DATABASE': os.path.join(self.directory.name, 'test.sqlite'), 'SECRET_KEY': 'test-key'})
+        with self.app.app_context():
             init_db()
-        self.client = app.test_client()
+        self.client = self.app.test_client()
 
     def tearDown(self):
         self.directory.cleanup()
@@ -32,5 +34,6 @@ class AccountBoundaryTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             token = session['csrf_token']
         self.client.post('/register', data={'csrf_token': token, 'email': 'demo@example.com', 'password': 'a-long-password'})
+        confirm_demo_email(self.app, self.client, 'demo@example.com')
         self.client.post('/login', data={'csrf_token': token, 'email': 'demo@example.com', 'password': 'a-long-password'})
         self.assertEqual(self.client.post('/two-factor/setup', data={'code': '000000'}).status_code, 400)

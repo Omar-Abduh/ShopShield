@@ -4,6 +4,8 @@ import sqlite3
 import tempfile
 import unittest
 
+from support_email import confirm_demo_email
+
 from app import create_app, init_db
 
 
@@ -26,6 +28,7 @@ class SqlComparisonTests(unittest.TestCase):
             with client.session_transaction() as session:
                 token = session['csrf_token']
             client.post('/register', data={'csrf_token': token, 'email': 'demo@example.com', 'password': 'correct-password'})
+            confirm_demo_email(app, client, 'demo@example.com')
             response = client.post('/login', data={'csrf_token': token, 'email': injection, 'password': 'wrong'})
             self.assertEqual(response.status_code, 200)
             self.assertIn(b'Incorrect email or password', response.data)

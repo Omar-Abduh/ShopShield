@@ -4,6 +4,8 @@ import tempfile
 import unittest
 
 import pyotp
+from support_email import confirm_demo_email
+
 from app import create_app, get_db, init_db
 
 
@@ -19,6 +21,7 @@ class TwoFactorComparisonTests(unittest.TestCase):
                 token = session['csrf_token']
             for email in ('alice@example.com', 'bob@example.com'):
                 client.post('/register', data={'csrf_token': token, 'email': email, 'password': 'a-long-password'})
+                confirm_demo_email(app, client, email)
             alice_secret = pyotp.random_base32()
             bob_secret = pyotp.random_base32()
             while pyotp.TOTP(alice_secret).now() == pyotp.TOTP(bob_secret).now():

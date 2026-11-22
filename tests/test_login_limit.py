@@ -2,6 +2,8 @@ import os
 import tempfile
 import unittest
 
+from support_email import confirm_demo_email
+
 from app import create_app, init_db
 
 
@@ -16,6 +18,7 @@ class LoginLimitTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             self.token = session['csrf_token']
         self.client.post('/register', data={'csrf_token': self.token, 'email': 'user@example.com', 'password': 'a-long-password'})
+        confirm_demo_email(self.app, self.client, 'user@example.com')
 
     def tearDown(self):
         self.directory.cleanup()
