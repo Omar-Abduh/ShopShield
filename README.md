@@ -12,6 +12,23 @@ ShopShield is a small Python online shop for the CET431 Software Security projec
 
 Profile editing, newsletter, and admin features are not implemented yet. This is not ready for real users or public deployment.
 
+## Run with Docker
+
+Start Docker Desktop, then run these commands in the project folder:
+
+```sh
+export SHOPSHIELD_SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+docker compose up --build -d
+```
+
+Open <http://127.0.0.1:5000>. Docker keeps the demo database and Mailpit messages in separate named volumes. The app is available only on this computer. `init-db` runs on startup and keeps existing records. The generated secret lasts for the current terminal session; a new key on restart signs existing users out.
+
+After registering, open the demo mailbox at <http://127.0.0.1:8025>. Select the message and open its confirmation link. Mailpit captures messages locally; it does not deliver real email. Anyone who can access the mailbox can read the confirmation links, so keep it private.
+
+For a future server deployment, set `SHOPSHIELD_PUBLIC_URL` to the HTTPS address of the app before starting Compose. The mailbox interface needs its own protected access; do not publish it openly.
+
+To stop the demo, run `docker compose down` in the same terminal. The named volume remains, so the demo data is kept. Do not add `-v` unless you intend to delete that data.
+
 ## Run locally
 
 Requires Python 3.9 or later. In a terminal inside this folder:
