@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="intro"><p class="eyebrow">THE STUDENT SHOP</p><h1>Everyday essentials,<br>simply found.</h1><p>Explore our small demo catalogue.</p></section>
+<section aria-labelledby="catalogue"><div class="section-head"><div><p class="eyebrow">BROWSE</p><h2 id="catalogue">Products</h2></div><form method="get" class="search"><label class="sr-only" for="q">Search products</label><input id="q" name="q" value="{{ query }}" placeholder="Search products"><button>Search</button></form></div>
+<div class="products">{% for product in products %}<article class="product-card"><span class="product-number">0{{ loop.index }}</span><h3><a href="{{ url_for('product', product_id=product.id) }}">{{ product.name }}</a></h3><p>{{ product.description }}</p><div class="product-foot"><strong>EGP {{ product.price }}</strong><a href="{{ url_for('product', product_id=product.id) }}">View details →</a></div></article>{% else %}<p>No products found. Try another search.</p>{% endfor %}</div></section>
+{% endblock %}

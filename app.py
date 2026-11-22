@@ -1,0 +1,143 @@
+import hmac
+import os
+import re
+import secrets
+import sqlite3
+from pathlib import Path
+
+import click
+from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
+
+
+BASE_DIR = Path(__file__).resolve().parent
+
+
+def create_app(config=None):
+    app = Flask(__name__)
+    app.config.update(
+        SECRET_KEY=os.environ.get('SHOPSHIELD_SECRET_KEY'),
+        DATABASE=str(BASE_DIR / 'instance' / 'shopshield.sqlite'),
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE='Lax',
+    )
+    if config:
+        app.config.update(config)
+    if not app.config['SECRET_KEY']:
+        raise RuntimeError('Set SHOPSHIELD_SECRET_KEY before starting the app.')
+
+    @app.teardown_appcontext
+    def close_db(error):
+        db = g.pop('db', None)
+        if db is not None:
+            db.close()
+
+    @app.cli.command('init-db')
+    def initialize_database():
+        init_db()
+        click.echo('Database initialized. Existing records were kept.')
+
+    @app.before_request
+    def protect_forms():
+        if request.method == 'POST':
+            expected = session.get('csrf_token', '')
+            supplied = request.form.get('csrf_token', '')
+            if not expected or not hmac.compare_digest(expected, supplied):
+                abort(400)
+
+    @app.context_processor
+    def csrf_context():
+        if 'csrf_token' not in session:
+            session['csrf_token'] = secrets.token_urlsafe(32)
+        return {'csrf_token': session['csrf_token']}
+
+    @app.get('/')
+    def index():
+        query = request.args.get('q', '').strip()[:100]
+        products = get_db().execute(
+            'SELECT * FROM products WHERE name LIKE ? ORDER BY name', ('%' + query + '%',)
+        ).fetchall()
+        return render_template('index.html', products=products, query=query)
+
+    @app.get('/product/<int:product_id>')
+    def product(product_id):
+        item = get_db().execute('SELECT * FROM products WHERE id = ?', (product_id,)).fetchone()
+        if item is None:
+            abort(404)
+        return render_template('product.html', product=item)
+
+    @app.route('/register', methods=['GET', 'POST'])
+    def register():
+        if request.method == 'POST':
+            email = request.form.get('email', '').strip().lower()
+            password = request.form.get('password', '')
+            if len(email) > 254 or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email) or len(password) < 10 or len(password) > 128:
+                flash('Enter a valid email and a password between 10 and 128 characters.')
+            else:
+                try:
+                    get_db().execute('INSERT INTO users (email, password_hash) VALUES (?, ?)',
+                                     (email, generate_password_hash(password, method='pbkdf2:sha256')))
+                    get_db().commit()
+                    flash('Account created. You can now log in.')
+                    return redirect(url_for('login'))
+                except sqlite3.IntegrityError:
+                    flash('That email is already registered.')
+        return render_template('register.html')
+
+    @app.route('/login', methods=['GET', 'POST'])
+    def login():
+        if request.method == 'POST':
+            email = request.form.get('email', '').strip().lower()
+            password = request.form.get('password', '')
+            user = get_db().execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
+            if user and len(password) <= 128 and check_password_hash(user['password_hash'], password):
+                session.clear()
+                session['user_id'] = user['id']
+                return redirect(url_for('account'))
+            flash('Incorrect email or password.')
+        return render_template('login.html')
+
+    @app.post('/logout')
+    def logout():
+        session.clear()
+        return redirect(url_for('index'))
+
+    @app.get('/account')
+    def account():
+        user_id = session.get('user_id')
+        user = get_db().execute('SELECT id, email FROM users WHERE id = ?', (user_id,)).fetchone() if user_id else None
+        if user is None:
+            session.clear()
+            return redirect(url_for('login'))
+        return render_template('account.html', user=user)
+
+    return app
+
+
+def get_db():
+    if 'db' not in g:
+        from flask import current_app
+        g.db = sqlite3.connect(current_app.config['DATABASE'])
+        g.db.row_factory = sqlite3.Row
+    return g.db
+
+
+def init_db():
+    from flask import current_app
+    Path(current_app.config['DATABASE']).parent.mkdir(parents=True, exist_ok=True)
+    db = get_db()
+    db.executescript('''
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS products (
+            id INTEGER PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL, price INTEGER NOT NULL
+        );
+    ''')
+    if db.execute('SELECT COUNT(*) FROM products').fetchone()[0] == 0:
+        db.executemany('INSERT INTO products (name, description, price) VALUES (?, ?, ?)', [
+            ('Notebook', 'A simple lined notebook for everyday notes.', 75),
+            ('Pen set', 'A set of three blue ink pens.', 40),
+            ('Desk organizer', 'Keep small desk items together.', 120),
+        ])
+    db.commit()

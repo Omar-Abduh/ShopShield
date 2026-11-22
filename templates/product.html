@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% block title %}{{ product.name }} · ShopShield{% endblock %}
+{% block content %}<section class="detail"><a class="back" href="{{ url_for('index') }}">← All products</a><p class="eyebrow">DEMO PRODUCT</p><h1>{{ product.name }}</h1><p>{{ product.description }}</p><strong class="price">EGP {{ product.price }}</strong><p class="note">This is a demo catalogue. Ordering will be added later.</p></section>{% endblock %}
