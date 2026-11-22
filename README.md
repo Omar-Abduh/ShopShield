@@ -7,6 +7,7 @@ ShopShield is a small Python online shop for the CET431 Software Security projec
 - Register, log in, log out, and view your account email.
 - Browse products, open product details, and search by name.
 - Basic protections: password hashing, parameterized database queries, CSRF tokens on forms, escaped templates, and a login check for the account page.
+- Optional authenticator-app two-factor login; see [two-factor setup](docs/two-factor.md).
 
 Email confirmation, profile editing, shopping cart, checkout, orders, coupons, newsletter, and admin features are not implemented yet. This is not ready for real users or public deployment.
 

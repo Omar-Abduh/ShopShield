@@ -54,6 +54,8 @@ def create_app(config=None):
 
     from catalogue import register_catalogue
     register_catalogue(app, get_db)
+    from two_factor import register_two_factor
+    register_two_factor(app, get_db)
 
     @app.route('/register', methods=['GET', 'POST'])
     def register():
@@ -91,6 +93,14 @@ def create_app(config=None):
             user = db.execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
             if user and len(password) <= 128 and check_password_hash(user['password_hash'], password):
                 db.execute('DELETE FROM login_attempts WHERE address = ?', (address,))
+                factor = db.execute('SELECT enabled FROM two_factor WHERE user_id = ?', (user['id'],)).fetchone()
+                if factor and factor['enabled']:
+                    from two_factor import start_challenge
+                    challenge = start_challenge(db, user['id'])
+                    db.commit()
+                    session.clear()
+                    session['two_factor_challenge'] = challenge
+                    return redirect(url_for('two_factor_verify'))
                 db.commit()
                 session.clear()
                 session['user_id'] = user['id']
@@ -111,7 +121,8 @@ def create_app(config=None):
         user_id = session.get('user_id')
         user = get_db().execute('SELECT id, email FROM users WHERE id = ?', (user_id,)).fetchone() if user_id else None
         if user is None:
-            session.clear()
+            if not session.get('two_factor_challenge'):
+                session.clear()
             return redirect(url_for('login'))
         return render_template('account.html', user=user)
 
@@ -136,6 +147,15 @@ def init_db():
         );
         CREATE TABLE IF NOT EXISTS login_attempts (
             address TEXT PRIMARY KEY, failures INTEGER NOT NULL, window_start INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS two_factor (
+            user_id INTEGER PRIMARY KEY, secret TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0,
+            last_counter INTEGER NOT NULL DEFAULT -1, failures INTEGER NOT NULL DEFAULT 0,
+            locked_until INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS challenges (
+            token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL,
+            failures INTEGER NOT NULL DEFAULT 0
         );
         CREATE TABLE IF NOT EXISTS products (
             id INTEGER PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL, price INTEGER NOT NULL
