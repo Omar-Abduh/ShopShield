@@ -8,7 +8,7 @@ import pyotp
 from flask import flash, redirect, render_template, request, session, url_for
 
 
-def register_two_factor(app, get_db):
+def register_two_factor(app, get_db, start_authenticated_session):
     @app.after_request
     def prevent_code_page_caching(response):
         if request.path.startswith('/two-factor/'):
@@ -71,9 +71,7 @@ def register_two_factor(app, get_db):
                 and hmac.compare_digest(pyotp.TOTP(record['secret']).at(now), code)):
             db.execute('UPDATE two_factor SET last_counter = ?, failures = 0, locked_until = 0 WHERE user_id = ?', (counter, record['user_id']))
             db.execute('DELETE FROM challenges WHERE token_hash = ?', (digest,))
-            db.commit()
-            session.clear()
-            session['user_id'] = record['user_id']
+            start_authenticated_session(db, record['user_id'])
             return redirect(url_for('account'))
         failures = 1 if record['locked_until'] else record['user_failures'] + 1
         db.execute('UPDATE two_factor SET failures = ?, locked_until = ? WHERE user_id = ?',

@@ -1,3 +1,4 @@
+import hashlib
 import hmac
 import os
 import re
@@ -7,7 +8,7 @@ import time
 from pathlib import Path
 
 import click
-from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
+from flask import Flask, abort, current_app, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 
@@ -39,6 +40,20 @@ def create_app(config=None):
         click.echo('Database initialized. Existing records were kept.')
 
     @app.before_request
+    def validate_login_session():
+        user_id = session.get('user_id')
+        if user_id:
+            token = session.get('auth_token', '')
+            if not isinstance(token, str) or not token:
+                session.clear()
+                return
+            digest = hashlib.sha256(token.encode()).hexdigest()
+            active = get_db().execute('SELECT 1 FROM auth_sessions WHERE token_hash = ? AND user_id = ? AND expires_at > ?',
+                                      (digest, user_id, int(time.time()))).fetchone()
+            if not active:
+                session.clear()
+
+    @app.before_request
     def protect_forms():
         if request.method == 'POST':
             expected = session.get('csrf_token', '')
@@ -55,7 +70,7 @@ def create_app(config=None):
     from catalogue import register_catalogue
     register_catalogue(app, get_db)
     from two_factor import register_two_factor
-    register_two_factor(app, get_db)
+    register_two_factor(app, get_db, start_authenticated_session)
 
     @app.route('/register', methods=['GET', 'POST'])
     def register():
@@ -101,9 +116,7 @@ def create_app(config=None):
                     session.clear()
                     session['two_factor_challenge'] = challenge
                     return redirect(url_for('two_factor_verify'))
-                db.commit()
-                session.clear()
-                session['user_id'] = user['id']
+                start_authenticated_session(db, user['id'])
                 return redirect(url_for('account'))
             db.execute('INSERT INTO login_attempts (address, failures, window_start) VALUES (?, 1, ?) '
                        'ON CONFLICT(address) DO UPDATE SET failures = failures + 1', (address, now))
@@ -113,6 +126,11 @@ def create_app(config=None):
 
     @app.post('/logout')
     def logout():
+        token = session.get('auth_token')
+        if token:
+            db = get_db()
+            db.execute('DELETE FROM auth_sessions WHERE token_hash = ?', (hashlib.sha256(token.encode()).hexdigest(),))
+            db.commit()
         session.clear()
         return redirect(url_for('index'))
 
@@ -127,6 +145,19 @@ def create_app(config=None):
         return render_template('account.html', user=user)
 
     return app
+
+
+def start_authenticated_session(db, user_id):
+    token = secrets.token_urlsafe(32)
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    now = int(time.time())
+    db.execute('DELETE FROM auth_sessions WHERE expires_at <= ?', (now,))
+    expires_at = now + int(current_app.permanent_session_lifetime.total_seconds())
+    db.execute('INSERT INTO auth_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', (digest, user_id, expires_at))
+    db.commit()
+    session.clear()
+    session['user_id'] = user_id
+    session['auth_token'] = token
 
 
 def get_db():
@@ -144,6 +175,9 @@ def init_db():
     db.executescript('''
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS auth_sessions (
+            token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL
         );
         CREATE TABLE IF NOT EXISTS login_attempts (
             address TEXT PRIMARY KEY, failures INTEGER NOT NULL, window_start INTEGER NOT NULL

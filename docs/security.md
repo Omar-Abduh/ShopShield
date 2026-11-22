@@ -25,6 +25,7 @@ This is a working document, not the completed security design or attack evidence
 | Additional: SQL injection | Attacker input changes the meaning of a database query. | Parameterized queries in `app.py` and `catalogue.py`. | Account and catalogue tests use SQL-like inputs with existing records; `sql-comparison.md` records one isolated naive-versus-defended comparison. Broader evidence remains open. |
 | Additional: CSRF | Another site causes an unwanted state-changing request. | POST forms use session tokens in `app.py`. | Tests reject missing tokens for registration and logout; more cases remain open. |
 | Additional: XSS | Untrusted text is rendered as executable HTML. | Jinja escapes template values. | Search reflection tests check selected inputs; see `catalogue-test-evidence.md`. Broader cases remain open. |
+| Additional: session revocation | A copied login cookie is reused after logout. | `app.py` checks a server-side session record on each request and deletes it at logout. | `tests/test_logout_revocation.py` checks password-only and two-factor sessions, expiry, old cookies, and a second browser. |
 | Additional: password storage | A database leak reveals plaintext passwords. | Werkzeug hashes passwords in `app.py`. | A test checks that the stored value differs from the password; broader review remains open. |
 
 ## Evidence to collect
