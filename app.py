@@ -52,20 +52,8 @@ def create_app(config=None):
             session['csrf_token'] = secrets.token_urlsafe(32)
         return {'csrf_token': session['csrf_token']}
 
-    @app.get('/')
-    def index():
-        query = request.args.get('q', '').strip()[:100]
-        products = get_db().execute(
-            'SELECT * FROM products WHERE name LIKE ? ORDER BY name', ('%' + query + '%',)
-        ).fetchall()
-        return render_template('index.html', products=products, query=query)
-
-    @app.get('/product/<int:product_id>')
-    def product(product_id):
-        item = get_db().execute('SELECT * FROM products WHERE id = ?', (product_id,)).fetchone()
-        if item is None:
-            abort(404)
-        return render_template('product.html', product=item)
+    from catalogue import register_catalogue
+    register_catalogue(app, get_db)
 
     @app.route('/register', methods=['GET', 'POST'])
     def register():
