@@ -37,7 +37,7 @@ Tests use temporary databases and do not modify the demo database.
 
 ## Architecture
 
-A browser sends requests to Flask routes in `app.py`. Routes validate submitted data and read or write a local SQLite database using parameters. HTML templates in `templates/` show the results; Flask's template engine escapes user-facing values. A signed session cookie identifies a logged-in user, and state-changing forms include a session-based CSRF token. Passwords are stored as hashes, never as plain text. `static/style.css` provides the layout, and `tests/` checks selected behavior using a temporary database. The database is only created after running `init-db`.
+A browser sends requests to account routes in `app.py` and catalogue routes in `catalogue.py`. Routes validate submitted data and read or write a local SQLite database using parameters. HTML templates in `templates/` show the results; Flask's template engine escapes user-facing values. A signed session cookie identifies a logged-in user, and state-changing forms include a session-based CSRF token. Passwords are stored as hashes, never as plain text. `static/style.css` provides the layout, and `tests/` checks selected behavior using a temporary database. The database is only created after running `init-db`.
 
 Each member must review and understand the work they submit, cite sources, and make meaningful commits for their own contributions.
 
