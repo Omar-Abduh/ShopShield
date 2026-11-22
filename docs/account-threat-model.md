@@ -1,6 +1,6 @@
 # ShopShield account threat model and test notes
 
-Scope: the current local Flask application at commit `3013599`; account registration, login, logout and the account page. This is a starting document for the team to review, not a completed penetration test or proof of full course coverage. The tests use fictional users and temporary SQLite databases.
+Scope: the local Flask application based on commit `e52e584`, plus the new uncommitted account boundary tests; registration, login, optional two-factor authentication, logout and the account page. This is a starting document for the team to review, not a completed penetration test or proof of full course coverage. The tests use fictional users and temporary SQLite databases.
 
 ## How the application works
 
@@ -25,6 +25,8 @@ An anonymous visitor can submit registration or login forms, change request fiel
 | `POST /register` | Email, password, CSRF token | Validate input; hash passwords; do not trust form content. |
 | `POST /login` | Email, password, CSRF token, request timing | Authenticate using the stored hash; limit repeated failures. |
 | `GET /account` | Request and session cookie | Require a valid session and load the signed-in user's own record. |
+| `GET/POST /two-factor/setup` | Session cookie, CSRF token, authenticator code | Require a signed-in user and a valid code before enabling the factor. |
+| `GET/POST /two-factor/verify` | Session cookie, CSRF token, authenticator code, extra request fields | Bind the challenge to the password-checked account, expire it and limit guesses. |
 | `POST /logout` | Request, session cookie and CSRF token | Require the form token and clear the session. |
 | `GET /` and `GET /product/<id>` | Search string or product identifier | Treat input as data in SQL and escape output. |
 
@@ -32,7 +34,7 @@ The browser is outside the application's trust boundary. The server controls dat
 
 ## Account checks run
 
-Command: `python3 -m unittest discover -s tests -v` on the local source. Result: **14 tests passed**, using disposable test databases. The following are selected test results, not a complete attack report:
+Command: `python3 -m unittest discover -s tests -v` on the local source. Result: **27 tests passed**, using disposable test databases. The following are selected test results, not a complete attack report:
 
 | Test | Observed result | Evidence |
 | --- | --- | --- |
@@ -43,13 +45,14 @@ Command: `python3 -m unittest discover -s tests -v` on the local source. Result:
 | Password storage | The stored password value differs from the entered password. | `tests/test_app.py`; hashing implementation in `app.py` |
 | Repeated failed logins | Five failures from one client address block the next attempt; the test simulates expiry by changing the stored window. | `tests/test_login_limit.py` |
 | Registration input | Selected malformed and overlong email addresses are rejected. | `tests/test_registration.py` |
+| Second-factor boundaries | Setup requires login, verification requires a pending challenge, and setup rejects a missing CSRF token. Selected replay, expiry, account-binding and guess-limit cases also pass. | `tests/test_account_boundary.py`, `tests/test_two_factor.py` |
 
 ## Findings and open risks
 
 1. **Basic login limit has constraints.** `app.py` limits failures by client address. People behind the same address can affect each other, and distributed attempts are not covered. Proxy behavior and concurrent requests have not been tested. Treat stronger abuse protection as future work.
-2. **Email verification and multi-factor authentication are missing.** The Lab 3 second-factor scenario cannot be tested against an absent feature. If added, bind the verification step to the server-verified user and limit guesses.
+2. **Second-factor limitations remain.** Optional authenticator-based two-factor login now exists; it is not required for every account. Its secret is stored without application-level encryption in the local SQLite database, and recovery is not implemented. Email verification is still missing.
 3. **Account recovery and administrative permissions are missing.** Review these boundaries when the features exist; the current account test is not proof of complete authorization coverage.
-4. **Browser and transport security remain unverified.** Tests use Flask's test client, not a real browser or deployed HTTPS environment. This starter is not ready for public deployment.
+4. **Browser and transport coverage is incomplete.** Previous local headless browser checks covered the desktop account flow and second-factor setup through the verification page. A complete browser-based second-factor sign-in, accessibility and deployed HTTPS remain unverified. This starter is not ready for public deployment.
 5. **Evidence is incomplete.** No controlled naive-versus-defended demonstration, Burp capture, or timed red-team exercise was performed for this document. The course requires those separately.
 
 ## Suggested red-team checks
