@@ -4,12 +4,13 @@ ShopShield is a small Python online shop for the CET431 Software Security projec
 
 ## What works
 
-- Register, log in, log out, and view your account email.
-- Browse products, open product details, and search by name.
+- Register, confirm an account using a local demo mailbox, log in, log out, and view your account email.
+- Browse products, open product details, search by name, and manage a demo cart.
+- Apply fictional coupons, pay with fictional store credit, and view your own demo orders.
 - Basic protections: password hashing, parameterized database queries, CSRF tokens on forms, escaped templates, and a login check for the account page.
 - Optional authenticator-app two-factor login; see [two-factor setup](docs/two-factor.md).
 
-Email confirmation, profile editing, shopping cart, checkout, orders, coupons, newsletter, and admin features are not implemented yet. This is not ready for real users or public deployment.
+Profile editing, newsletter, and admin features are not implemented yet. This is not ready for real users or public deployment.
 
 ## Run locally
 
@@ -26,7 +27,13 @@ flask --app 'app:create_app' run
 
 Open <http://127.0.0.1:5000>. The key lasts for the current terminal session. If you start a new terminal, activate the environment and set a new key again; changing it signs users out. Never commit or share a real secret key.
 
-The `init-db` command creates `instance/shopshield.sqlite` and adds demo products when the product table is empty. It does not delete existing data. After updating an existing installation, run `init-db` again to add any new tables; existing logins must sign in again. The database and virtual environment are ignored by Git. Register your own normal test account with a fictional email and a password of at least 10 characters. There is **no admin account yet**.
+The `init-db` command creates `instance/shopshield.sqlite` and adds demo products when the product table is empty. Store credit (EGP 500 per account), products, coupon codes, and transactions are fictional demo data. It does not delete existing data. After updating an existing installation, run `init-db` again to add any new tables; existing logins must sign in again. The database and virtual environment are ignored by Git. Register your own normal test account with a fictional email and a password of at least 10 characters. There is **no admin account yet**.
+
+### Confirm a demo account
+
+New accounts must confirm their email before login. After registering, open the new `.eml` file for that fictional account inside `instance/mailbox/`, copy its local link into your browser, and select **Confirm email**. This local demo mailbox does not send real email. Messages contain private one-time links and are ignored by Git; do not share them. Links expire after one hour. If a link expires, log in with the correct password to create a new local message. The confirmation page needs JavaScript.
+
+For an existing account, run `init-db` after updating. Its next login with the correct password creates a local confirmation message; old sessions are invalidated until confirmation. The account and other database records are kept. If you use a different local address or port, set `SHOPSHIELD_PUBLIC_URL` to that trusted address before starting the app; its default is `http://127.0.0.1:5000`.
 
 Run the tests with:
 
@@ -36,9 +43,11 @@ python -m unittest discover -s tests -v
 
 Tests use temporary databases and do not modify the demo database.
 
+See [Phase 1 requirements and design](docs/phase-1-requirements-design.md) and the [security coverage matrix](docs/security.md) for the current scope and open work.
+
 ## Architecture
 
-A browser sends requests to account routes in `app.py` and catalogue routes in `catalogue.py`. Routes validate submitted data and read or write a local SQLite database using parameters. HTML templates in `templates/` show the results; Flask's template engine escapes user-facing values. A signed session cookie and a server-side session record identify a logged-in user; logout removes that record. State-changing forms include a session-based CSRF token. Passwords are stored as hashes, never as plain text. `static/style.css` provides the layout, and `tests/` checks selected behavior using a temporary database. The database is only created after running `init-db`.
+A browser sends requests to account routes in `app.py`, catalogue routes in `catalogue.py`, and cart and checkout routes in `shop.py`. `mail_demo.py` writes local confirmation messages. Routes validate submitted data and read or write a local SQLite database using parameters. HTML templates in `templates/` show the results; Flask's template engine escapes user-facing values. A signed session cookie and a server-side session record identify a logged-in user; logout removes that record. State-changing forms include a session-based CSRF token. Passwords are stored as hashes, never as plain text. `static/style.css` provides the layout, and `tests/` checks selected behavior using a temporary database. The database is only created after running `init-db`.
 
 Each member must review and understand the work they submit, cite sources, and make meaningful commits for their own contributions.
 

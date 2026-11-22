@@ -22,6 +22,7 @@ def create_app(config=None):
         DATABASE=str(BASE_DIR / 'instance' / 'shopshield.sqlite'),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE='Lax',
+        PUBLIC_BASE_URL=os.environ.get('SHOPSHIELD_PUBLIC_URL', 'http://127.0.0.1:5000'),
     )
     if config:
         app.config.update(config)
@@ -48,7 +49,10 @@ def create_app(config=None):
                 session.clear()
                 return
             digest = hashlib.sha256(token.encode()).hexdigest()
-            active = get_db().execute('SELECT 1 FROM auth_sessions WHERE token_hash = ? AND user_id = ? AND expires_at > ?',
+            active = get_db().execute('SELECT 1 FROM auth_sessions JOIN email_verifications '
+                                      'ON auth_sessions.user_id = email_verifications.user_id '
+                                      'WHERE auth_sessions.token_hash = ? AND auth_sessions.user_id = ? '
+                                      'AND auth_sessions.expires_at > ? AND email_verifications.confirmed = 1',
                                       (digest, user_id, int(time.time()))).fetchone()
             if not active:
                 session.clear()
@@ -61,6 +65,13 @@ def create_app(config=None):
             if not expected or not supplied.isascii() or not hmac.compare_digest(expected, supplied):
                 abort(400)
 
+    @app.after_request
+    def protect_confirmation_page(response):
+        if request.path == '/verify-email':
+            response.headers['Cache-Control'] = 'no-store'
+            response.headers['Referrer-Policy'] = 'no-referrer'
+        return response
+
     @app.context_processor
     def csrf_context():
         if 'csrf_token' not in session:
@@ -69,6 +80,8 @@ def create_app(config=None):
 
     from catalogue import register_catalogue
     register_catalogue(app, get_db)
+    from shop import register_shop
+    register_shop(app, get_db)
     from two_factor import register_two_factor
     register_two_factor(app, get_db, start_authenticated_session)
 
@@ -80,15 +93,50 @@ def create_app(config=None):
             if len(email) > 254 or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email) or len(password) < 10 or len(password) > 128:
                 flash('Enter a valid email and a password between 10 and 128 characters.')
             else:
+                db = get_db()
+                message_path = None
                 try:
-                    get_db().execute('INSERT INTO users (email, password_hash) VALUES (?, ?)',
-                                     (email, generate_password_hash(password, method='pbkdf2:sha256')))
-                    get_db().commit()
-                    flash('Account created. You can now log in.')
+                    cursor = db.execute('INSERT INTO users (email, password_hash) VALUES (?, ?)',
+                                        (email, generate_password_hash(password, method='pbkdf2:sha256')))
+                    from mail_demo import issue_confirmation
+                    message_path = issue_confirmation(db, app.config['DATABASE'], app.config['PUBLIC_BASE_URL'],
+                                                      cursor.lastrowid, email, int(time.time()))
+                    db.commit()
+                    flash('Account created. Open the local demo mailbox to confirm your email.')
                     return redirect(url_for('login'))
                 except sqlite3.IntegrityError:
+                    db.rollback()
+                    if message_path:
+                        message_path.unlink(missing_ok=True)
                     flash('That email is already registered.')
+                except OSError:
+                    db.rollback()
+                    if message_path:
+                        message_path.unlink(missing_ok=True)
+                    flash('Could not write the local demo mailbox. Please try again.')
+                    return render_template('register.html'), 503
         return render_template('register.html')
+
+    @app.route('/verify-email', methods=['GET', 'POST'])
+    def verify_email():
+        if request.method == 'GET':
+            return render_template('verify_email.html')
+        token = request.form.get('token', '')
+        if not re.fullmatch(r'[A-Za-z0-9_-]{43}', token):
+            abort(404)
+        digest = hashlib.sha256(token.encode()).hexdigest()
+        db = get_db()
+        db.execute('BEGIN IMMEDIATE')
+        record = db.execute('SELECT user_id FROM email_verifications WHERE token_hash = ? '
+                            'AND confirmed = 0 AND expires_at > ?', (digest, int(time.time()))).fetchone()
+        if not record:
+            db.rollback()
+            abort(404)
+        db.execute('UPDATE email_verifications SET confirmed = 1, token_hash = NULL WHERE user_id = ?', (record['user_id'],))
+        db.execute('DELETE FROM auth_sessions WHERE user_id = ?', (record['user_id'],))
+        db.commit()
+        flash('Email confirmed. You can now log in.')
+        return redirect(url_for('login'))
 
     @app.route('/login', methods=['GET', 'POST'])
     def login():
@@ -107,6 +155,21 @@ def create_app(config=None):
                 return render_template('login.html'), 429
             user = db.execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
             if user and len(password) <= 128 and check_password_hash(user['password_hash'], password):
+                verification = db.execute('SELECT confirmed, expires_at FROM email_verifications WHERE user_id = ?', (user['id'],)).fetchone()
+                if not verification or not verification['confirmed']:
+                    if not verification or verification['expires_at'] <= now:
+                        try:
+                            from mail_demo import issue_confirmation
+                            issue_confirmation(db, app.config['DATABASE'], app.config['PUBLIC_BASE_URL'], user['id'], email, now)
+                        except OSError:
+                            db.rollback()
+                            flash('Could not write the local demo mailbox. Please try again.')
+                            return render_template('login.html'), 503
+                        flash('A confirmation link was sent to the local demo mailbox.')
+                    else:
+                        flash('Confirm your email using the local demo mailbox before logging in.')
+                    db.commit()
+                    return render_template('login.html'), 403
                 db.execute('DELETE FROM login_attempts WHERE address = ?', (address,))
                 factor = db.execute('SELECT enabled FROM two_factor WHERE user_id = ?', (user['id'],)).fetchone()
                 if factor and factor['enabled']:
@@ -176,6 +239,10 @@ def init_db():
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS email_verifications (
+            user_id INTEGER PRIMARY KEY, token_hash TEXT UNIQUE, expires_at INTEGER NOT NULL,
+            confirmed INTEGER NOT NULL DEFAULT 0
+        );
         CREATE TABLE IF NOT EXISTS auth_sessions (
             token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires_at INTEGER NOT NULL
         );
@@ -190,6 +257,19 @@ def init_db():
         CREATE TABLE IF NOT EXISTS challenges (
             token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL,
             failures INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS cart_items (
+            user_id INTEGER NOT NULL, product_id INTEGER NOT NULL, quantity INTEGER NOT NULL,
+            PRIMARY KEY (user_id, product_id)
+        );
+        CREATE TABLE IF NOT EXISTS cart_coupons (
+            user_id INTEGER NOT NULL, code TEXT NOT NULL, PRIMARY KEY (user_id, code)
+        );
+        CREATE TABLE IF NOT EXISTS wallets (user_id INTEGER PRIMARY KEY, balance INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, total INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS order_items (
+            id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL, name TEXT NOT NULL,
+            price INTEGER NOT NULL, quantity INTEGER NOT NULL
         );
         CREATE TABLE IF NOT EXISTS products (
             id INTEGER PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL, price INTEGER NOT NULL

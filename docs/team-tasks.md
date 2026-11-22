@@ -20,16 +20,18 @@ The team has permission to work with five members. These are proposed assignment
 
 The course brief requires a meaningful contribution history for each member. Planned assignments are not evidence that a person has already contributed.
 
-## AI-assisted starting work for review
+## Phase 1 review and task groups
 
-The following work was prepared with AI assistance and committed by Omar. The named person is the **review owner**, not the recorded author or a claim that they completed it:
+The following groups identify who should review and explain each area. They do not claim that a teammate has already written or reviewed these changes. Several groups share files, so integrate and test the complete app before splitting changes into commits.
 
-| Review owner | Work to review | Still needed from the team member |
+| Member | Review and remaining work | Main files |
 | --- | --- | --- |
-| Yassin | Basic registration email validation and `tests/test_registration.py`. | Check validation and login behavior, make an improvement, and explain it. Email verification and rate limiting are still missing. |
-| Ziad | `tests/test_catalogue.py` checks product details and search. | Review catalogue input and tests, then make and explain a contribution. |
-| Kamel | `tests/test_account_security.py` checks account isolation and one SQL-like input. | Review the threat model, run red-team tests and record real findings and evidence. |
-| Larry | `docs/security.md` maps the available labs to current coverage and gaps. | Review the matrix, test the catalogue, and record real findings and evidence. |
-| Omar | Project setup, integration, and this task list. | Review setup, coordinate integration, and verify the final submission requirements. |
+| Omar | Check project setup, SQLite initialization, shared layout, requirements, and the demo. Lead integration and rehearse the presentation. | `README.md`, `app.py`, `templates/base.html`, `docs/phase-1-requirements-design.md`, `docs/omar-demo-notes.md` |
+| Yassin | Review registration, local email confirmation, login, logout, account protection and optional authenticator flow. Run the account tests and explain the defenses. | `app.py`, `mail_demo.py`, `two_factor.py`, `templates/verify_email.html`, account and email confirmation tests |
+| Ziad | Review the catalogue, input handling, cart, coupons, checkout and order pages. Run the catalogue and checkout tests. | `catalogue.py`, `shop.py`, product and order templates, `tests/test_catalogue.py`, `tests/test_checkout.py` |
+| Kamel | Review the threat model, test account and authorization boundaries, and record real requests, results and severity. | `docs/account-threat-model.md`, `docs/two-factor.md`, account security tests |
+| Larry | Test search and shop workflows with unexpected input. Review the security matrix and record actual evidence and remaining gaps. | `docs/security.md`, `docs/catalogue-test-evidence.md`, `docs/business-logic-evidence.md`, catalogue and checkout tests |
 
-Passing starter tests does not mean a lab topic is completely covered. The team must review and understand any AI-assisted work, cite sources, and follow the instructor's rules on AI use.
+`app.py`, shared templates, tests and documentation connect several areas. Do not duplicate or rewrite changes just to create separate commits. Each member should review the work assigned to them, make and test their own changes, and commit their own contributions. Keep the real author and committer identities; a name or email alone does not authenticate a GitHub account. Follow the instructor's rules for AI use and cite course material and other sources.
+
+See `phase-1-tasks.md` for checked work and remaining tasks, and `security.md` for course coverage and evidence.
