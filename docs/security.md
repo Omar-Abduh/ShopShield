@@ -18,7 +18,7 @@ This is a working document, not the completed security design or attack evidence
 | 2: coupon reuse | Alternating coupons bypasses a check that remembers only the last code. | Coupons do not exist. Future checkout must enforce the agreed usage rules on the server. | Pending implementation and comparison. |
 | 2: exceptional input | A long email is validated differently from the value stored. | `app.py` rejects addresses longer than 254 characters and applies basic format checks. | `test_registration.py` covers malformed and overlong examples. Email confirmation and other edge cases remain open. |
 | 2: skipped workflow | Replaying a confirmation completes an unpaid order. | Checkout does not exist. Future order completion must check server-side payment state. | Pending implementation and comparison. |
-| 3: broken two-factor logic | A client-controlled identity is trusted during second-factor verification. | No two-factor flow exists. | Pending design, implementation and testing. Login rate limiting is also missing. |
+| 3: broken two-factor logic | A client-controlled identity is trusted during second-factor verification. | No two-factor flow exists. | Pending design, implementation and testing. Basic per-address login limiting exists; see tests/test_login_limit.py. |
 | 4: behavioral anomaly | A login looks unlike a user's normal behavior. | No behavioral detector exists. | Pending course-scope decision, implementation and evidence. |
 | 5: location, time, TOTP and passkeys | Authentication can consider location, time and additional credentials. | None of these checks exist. | Pending course-scope decision, implementation and evidence. |
 | 7: authorization models | Authentication alone does not grant permission for every action. | `/account` reads the signed-in user's own account. No admin role or other models are implemented. | `test_account_security.py` checks one user's view; role and model coverage remain open. |
@@ -31,4 +31,4 @@ This is a working document, not the completed security design or attack evidence
 
 For each applicable topic, document the scenario, root cause, route and inputs, expected and observed results, defense location, and screenshots or sanitized output. Demonstrate both an isolated naive implementation and the defended version as required by the brief. Never put a vulnerable version on a public server. Record tests that cannot run yet as pending, not passed.
 
-This starter is for local learning, not real users or public deployment. Email verification, account recovery, rate limiting, admin authorization, HTTPS configuration and complete security testing are not implemented.
+This starter is for local learning, not real users or public deployment. Email verification, account recovery, admin authorization, HTTPS configuration and complete security testing are not implemented. Login rate limiting exists but has limitations described in account-threat-model.md.
