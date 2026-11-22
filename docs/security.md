@@ -22,9 +22,9 @@ This is a working document, not the completed security design or attack evidence
 | 4: behavioral anomaly | A login looks unlike a user's normal behavior. | No behavioral detector exists. | Pending course-scope decision, implementation and evidence. |
 | 5: location, time, TOTP and passkeys | Authentication can consider location, time and additional credentials. | None of these checks exist. | Pending course-scope decision, implementation and evidence. |
 | 7: authorization models | Authentication alone does not grant permission for every action. | `/account` reads the signed-in user's own account. No admin role or other models are implemented. | `test_account_security.py` checks one user's view; role and model coverage remain open. |
-| Additional: SQL injection | Attacker input changes the meaning of a database query. | Parameterized queries in `app.py`. | Account and catalogue tests use SQL-like inputs with existing records. Broader evidence and naive comparison remain open. |
+| Additional: SQL injection | Attacker input changes the meaning of a database query. | Parameterized queries in `app.py` and `catalogue.py`. | Account and catalogue tests use SQL-like inputs with existing records; see `catalogue-test-evidence.md`. Broader evidence and naive comparison remain open. |
 | Additional: CSRF | Another site causes an unwanted state-changing request. | POST forms use session tokens in `app.py`. | Tests reject missing tokens for registration and logout; more cases remain open. |
-| Additional: XSS | Untrusted text is rendered as executable HTML. | Jinja escapes template values. | Search reflection test checks one example; broader cases remain open. |
+| Additional: XSS | Untrusted text is rendered as executable HTML. | Jinja escapes template values. | Search reflection tests check selected inputs; see `catalogue-test-evidence.md`. Broader cases remain open. |
 | Additional: password storage | A database leak reveals plaintext passwords. | Werkzeug hashes passwords in `app.py`. | A test checks that the stored value differs from the password; broader review remains open. |
 
 ## Evidence to collect
