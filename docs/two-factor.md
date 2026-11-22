@@ -14,7 +14,7 @@ An account without two-factor authentication enabled still uses password-only lo
 
 ## Tests and limitations
 
-Run `python -m unittest discover -s tests -v`. `tests/test_two_factor.py` covers setup, expired challenges, reused codes, account binding and repeated guesses. The browser check covered setup and reaching the verification page on a phone-sized viewport; it did not complete the second-factor code step in the browser. No unsafe-versus-defended Lab 3 comparison or timed red-team test has been performed yet.
+Run `python -m unittest discover -s tests -v`. `tests/test_two_factor.py` covers setup, expired challenges, reused codes, account binding and repeated guesses. The browser check covered setup and reaching the verification page on a phone-sized viewport; it did not complete the second-factor code step in the browser. A simplified account-binding comparison is documented in `lab3-comparison.md`; full Lab 3 replication and the timed red-team test remain pending.
 
 This is a local teaching demo. The authenticator secret is stored in the local SQLite database without application-level encryption; protect the database and do not use real secrets. There is no recovery flow, second-factor removal, email verification, QR code, production deployment or full security audit. The simple address-based password limit can affect users sharing an address. The team must review the code, tests and instructor's requirements before presenting it.
 
