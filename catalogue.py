@@ -13,6 +13,8 @@ def register_catalogue(app, get_db):
 
     @app.get('/product/<int:product_id>')
     def product(product_id):
+        if product_id > 2**63 - 1:
+            abort(404)
         item = get_db().execute('SELECT * FROM products WHERE id = ?', (product_id,)).fetchone()
         if item is None:
             abort(404)
