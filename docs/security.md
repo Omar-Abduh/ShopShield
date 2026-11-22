@@ -1,0 +1,34 @@
+# Security coverage and threat model
+
+This is a working document, not the completed security design or attack evidence report. Sources reviewed: CET431 project brief and labs 1, 2, 3, 4, 5 and 7. Lab 6 has not been provided. The tests listed below cover selected cases, not every relevant attack or feature. Naive-versus-defended demonstrations and red-team evidence are still pending.
+
+## Threat model
+
+- **Assets:** accounts, password hashes, session cookies, product records, and future credit and order data.
+- **Entry points:** registration and login forms, search, product URLs, account page and logout form. Later features will add cart, checkout and admin inputs.
+- **Attackers:** an unauthenticated visitor or signed-in user trying to access another account, alter requests or bypass shop rules.
+- **Trust boundaries:** the browser provides untrusted inputs to Flask; Flask validates requests and accesses SQLite. A signed session identifies the current user.
+- **Scope:** test only the team's own local course application, with fictional data and an agreed test window.
+
+## Lab coverage matrix
+
+| Lab / topic | Scenario and root cause | Defense and location | Evidence / gap |
+| --- | --- | --- | --- |
+| 1: client-side price trust | A customer edits the price sent by the browser. | Cart and checkout do not exist. Future checkout must get prices from server records. | Pending implementation and comparison. |
+| 2: coupon reuse | Alternating coupons bypasses a check that remembers only the last code. | Coupons do not exist. Future checkout must enforce the agreed usage rules on the server. | Pending implementation and comparison. |
+| 2: exceptional input | A long email is validated differently from the value stored. | `app.py` rejects addresses longer than 254 characters and applies basic format checks. | `test_registration.py` covers malformed and overlong examples. Email confirmation and other edge cases remain open. |
+| 2: skipped workflow | Replaying a confirmation completes an unpaid order. | Checkout does not exist. Future order completion must check server-side payment state. | Pending implementation and comparison. |
+| 3: broken two-factor logic | A client-controlled identity is trusted during second-factor verification. | No two-factor flow exists. | Pending design, implementation and testing. Login rate limiting is also missing. |
+| 4: behavioral anomaly | A login looks unlike a user's normal behavior. | No behavioral detector exists. | Pending course-scope decision, implementation and evidence. |
+| 5: location, time, TOTP and passkeys | Authentication can consider location, time and additional credentials. | None of these checks exist. | Pending course-scope decision, implementation and evidence. |
+| 7: authorization models | Authentication alone does not grant permission for every action. | `/account` reads the signed-in user's own account. No admin role or other models are implemented. | `test_account_security.py` checks one user's view; role and model coverage remain open. |
+| Additional: SQL injection | Attacker input changes the meaning of a database query. | Parameterized queries in `app.py`. | Account and catalogue tests use SQL-like inputs with existing records. Broader evidence and naive comparison remain open. |
+| Additional: CSRF | Another site causes an unwanted state-changing request. | POST forms use session tokens in `app.py`. | Tests reject missing tokens for registration and logout; more cases remain open. |
+| Additional: XSS | Untrusted text is rendered as executable HTML. | Jinja escapes template values. | Search reflection test checks one example; broader cases remain open. |
+| Additional: password storage | A database leak reveals plaintext passwords. | Werkzeug hashes passwords in `app.py`. | A test checks that the stored value differs from the password; broader review remains open. |
+
+## Evidence to collect
+
+For each applicable topic, document the scenario, root cause, route and inputs, expected and observed results, defense location, and screenshots or sanitized output. Demonstrate both an isolated naive implementation and the defended version as required by the brief. Never put a vulnerable version on a public server. Record tests that cannot run yet as pending, not passed.
+
+This starter is for local learning, not real users or public deployment. Email verification, account recovery, rate limiting, admin authorization, HTTPS configuration and complete security testing are not implemented.

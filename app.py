@@ -3,6 +3,7 @@ import os
 import re
 import secrets
 import sqlite3
+import time
 from pathlib import Path
 
 import click
@@ -42,7 +43,7 @@ def create_app(config=None):
         if request.method == 'POST':
             expected = session.get('csrf_token', '')
             supplied = request.form.get('csrf_token', '')
-            if not expected or not hmac.compare_digest(expected, supplied):
+            if not expected or not supplied.isascii() or not hmac.compare_digest(expected, supplied):
                 abort(400)
 
     @app.context_processor
@@ -89,11 +90,26 @@ def create_app(config=None):
         if request.method == 'POST':
             email = request.form.get('email', '').strip().lower()
             password = request.form.get('password', '')
-            user = get_db().execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
+            db = get_db()
+            address = request.remote_addr or 'unknown'
+            now = int(time.time())
+            db.execute('BEGIN IMMEDIATE')
+            db.execute('DELETE FROM login_attempts WHERE window_start <= ?', (now - 300,))
+            attempts = db.execute('SELECT failures FROM login_attempts WHERE address = ?', (address,)).fetchone()
+            if attempts and attempts['failures'] >= 5:
+                db.commit()
+                flash('Too many attempts. Please try again later.')
+                return render_template('login.html'), 429
+            user = db.execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
             if user and len(password) <= 128 and check_password_hash(user['password_hash'], password):
+                db.execute('DELETE FROM login_attempts WHERE address = ?', (address,))
+                db.commit()
                 session.clear()
                 session['user_id'] = user['id']
                 return redirect(url_for('account'))
+            db.execute('INSERT INTO login_attempts (address, failures, window_start) VALUES (?, 1, ?) '
+                       'ON CONFLICT(address) DO UPDATE SET failures = failures + 1', (address, now))
+            db.commit()
             flash('Incorrect email or password.')
         return render_template('login.html')
 
@@ -129,6 +145,9 @@ def init_db():
     db.executescript('''
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            address TEXT PRIMARY KEY, failures INTEGER NOT NULL, window_start INTEGER NOT NULL
         );
         CREATE TABLE IF NOT EXISTS products (
             id INTEGER PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL, price INTEGER NOT NULL
