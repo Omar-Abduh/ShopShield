@@ -138,7 +138,7 @@ python3 -m venv .venv
 
 ## 08 · Make checkout correct across all changes
 
-Keep shop.py checkout’s existing BEGIN IMMEDIATE and single commit. Do not let helper functions commit inside the purchase. Add the following in order.
+The shared access decorator acquires BEGIN IMMEDIATE before checkout. Keep a single purchase commit. See the [verification log](verification.md) for changes 08–10. Do not let helper functions commit inside the purchase. Add the following in order.
 
 1. Issue a fresh server-generated checkout ID bound to the reviewed account and quote. Store it under a unique orders constraint on success. On retry return the original owned receipt, even after an identical cart is rebuilt. Test this separately from concurrent requests. On cart display, record a server-verifiable quote fingerprint covering the account, item IDs, revisions, quantities, prices, coupons and total. This is a proposed safeguard against charging an unexpected price. Update the existing test clients to use the reviewed cart when this changes the form contract.
 2. Under the checkout write lock, confirm the current account is eligible. Reload cart, products, coupons and grants. Recompute the quote. If stale, roll back and return the updated cart for explicit confirmation. Keep empty-cart and insufficient-credit behavior consistent with existing tests.
@@ -148,21 +148,23 @@ Keep shop.py checkout’s existing BEGIN IMMEDIATE and single commit. Do not let
 
 ## 09 · Finish identity coverage without overbuilding
 
-- [ ] Review app.py, mail_demo.py and two_factor.py together. Preserve email confirmation expiry, one-time consumption, password hashes, existing login limits, challenge binding, TOTP counter tracking and server session revocation. Add missing cases for cancellation, account disablement during MFA and session renewal. Review TOTP enrollment storage and avoid exposing the seed after activation.
-- [ ] Check confidential pages use no-store and cookies use HttpOnly and SameSite. Enable Secure in HTTPS mode and document local HTTP separately. Set and document session lifetime. Verify expired and logged-out sessions cannot access protected pages.
-- [ ] For Lab 4, prepare controlled timing fixtures, score normal and unusual cases with a zero-variance guard and demonstrate a step-up decision. If live behavior is required, integrate the risk decision before granting a session with an accessible secondary check. Never store typed passwords or raw keystrokes in telemetry.
-- [ ] For Lab 5, separate geographic distance, allowed hours, TOTP and passkeys. Use fictional location and time fixtures for the first two. If passkeys are required, use a maintained WebAuthn library with per-user credential records, one-time challenges, verified origin, user verification and a tested recovery policy. Keep TOTP and passkey evidence distinct.
-- [ ] For Lab 7, map policy decisions to the six models in the course checklist. Do not grant admins unrestricted customer receipt access to demonstrate a model.
-- [ ] For Lab 8, document the mock identity-provider boundary and demonstrate validation with fictional assertions. If live SAML is assigned, use a maintained library, a local trusted provider, explicit issuer/audience, signature, freshness, request and replay checks, and server-side account mapping. Preserve protections on ordinary forms. Never trust a classroom mock to issue application privileges.
+Checked lab items refer to the [isolated exercises](identity-coverage.md). Instructor acceptance and live integrations remain open.
+
+- [x] Review app.py, mail_demo.py and two_factor.py together. Preserve email confirmation expiry, one-time consumption, password hashes, existing login limits, challenge binding, TOTP counter tracking and server session revocation. Add missing cases for cancellation, account disablement during MFA and session renewal. Review TOTP enrollment storage and avoid exposing the seed after activation.
+- [x] Check confidential pages use no-store and cookies use HttpOnly and SameSite. Enable Secure in HTTPS mode and document local HTTP separately. Set and document session lifetime. Verify expired and logged-out sessions cannot access protected pages.
+- [x] For Lab 4, prepare controlled timing fixtures, score normal and unusual cases with a zero-variance guard and demonstrate a step-up decision. If live behavior is required, integrate the risk decision before granting a session with an accessible secondary check. Never store typed passwords or raw keystrokes in telemetry.
+- [x] For Lab 5, separate geographic distance, allowed hours, TOTP and passkeys. Use fictional location and time fixtures for the first two. If passkeys are required, use a maintained WebAuthn library with per-user credential records, one-time challenges, verified origin, user verification and a tested recovery policy. Keep TOTP and passkey evidence distinct.
+- [x] For Lab 7, map policy decisions to the six models in the course checklist. Do not grant admins unrestricted customer receipt access to demonstrate a model.
+- [x] For Lab 8, document the mock identity-provider boundary and demonstrate validation with fictional assertions. If live SAML is assigned, use a maintained library, a local trusted provider, explicit issuer/audience, signature, freshness, request and replay checks, and server-side account mapping. Preserve protections on ordinary forms. Never trust a classroom mock to issue application privileges.
 - [ ] Capture instructor decisions for simulations, unused protocols and missing materials. When an integration is required, add its migrations, dependency review, failure tests, UI and evidence **before** freezing the candidate. Keep unanswered questions visible in the report.
 
 ## 10 · Usability, configuration and failure recovery
 
-- [ ] Update templates/base.html, account, cart, orders, catalogue, confirmation, admin templates and static/style.css. Provide labels, keyboard focus, empty states, visible errors, confirmation messages and mobile-friendly tables. Keep passwords and tokens out of error messages.
-- [ ] Verify the full journey at 375 px and 1440 px plus keyboard-only navigation. Check long product names, long profile text, empty results, failed login, duplicate signup, missing product, unavailable items and insufficient funds. Record browser, viewport and screenshots for F08.
-- [ ] Use the existing compose.yaml bindings for the local shop and Mailpit. On a fresh instance, register a fictional customer, receive the real local message, open confirmation, complete login, restart the service and verify persistence. Check how a mail outage is reported and how the customer recovers without duplicate accounts.
-- [ ] Review .dockerignore, Dockerfile, requirements.txt and compose.yaml. Keep database files, mail, keys and local environments outside the image and Git. Use separate development tooling dependencies if needed. Review browser headers and dependency results using the checklist in Appendix A.
-- [ ] Add a repeatable CI test job if available, using the container’s Python 3.12 and temporary databases. Preserve the same commands for offline grading. Verify clean setup on another machine or environment.
+- [x] Update templates/base.html, account, cart, orders, catalogue, confirmation, admin templates and static/style.css. Provide labels, keyboard focus, empty states, visible errors, confirmation messages and mobile-friendly tables. Keep passwords and tokens out of error messages.
+- [x] Verify the full journey at 375 px and 1440 px plus keyboard-only navigation. Check long product names, long profile text, empty results, failed login, duplicate signup, missing product, unavailable items and insufficient funds. Record browser, viewport and screenshots for F08.
+- [x] Use the existing compose.yaml bindings for the local shop and Mailpit. On a fresh instance, register a fictional customer, receive the real local message, open confirmation, complete login, restart the service and verify persistence. Check how a mail outage is reported and how the customer recovers without duplicate accounts.
+- [x] Review .dockerignore, Dockerfile, requirements.txt and compose.yaml. Keep database files, mail, keys and local environments outside the image and Git. Use separate development tooling dependencies if needed. Review browser headers and dependency results using the checklist in Appendix A.
+- [x] Add a repeatable CI test job if available, using the container’s Python 3.12 and temporary databases. Preserve the same commands for offline grading. Verify clean setup on another machine or environment.
 
 ## 11 · Bonus B01 — manage signed-in sessions
 

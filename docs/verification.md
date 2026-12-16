@@ -56,3 +56,26 @@ Python 3.12.16 passed all 60 tests with change 03 alone (`3e1b77b`) and all 65 w
 A clean archive of bb6d5fa passed full discovery and a Chromium smoke check using preconfirmed fictional accounts. At 375 and 1440 pixels the checked pages had no horizontal document overflow. A customer saved a display name, joined the newsletter and paid EGP 68 for the EGP 75 notebook. An admin opened all three management screens and created a product. The run did not exercise email delivery, Docker or physical devices.
 
 Product names and descriptions are limited to 100 and 500 characters. Prices range from 1 to 1,000,000 whole EGP. Public coupon rates range from 1 to 30%, and NEWS- is reserved. Admin edits increment revisions. The browser submits a signed cart review with checkout. Older clients can omit it only for unedited records. Change 08 still needs mandatory review for every client and a unique checkout identifier. Independent reviews by Kamel and Larry remain open.
+
+## Changes 08–10 · 16 December 2026
+
+| Build | Result |
+|---|---|
+| 08 · 8664987 | 82 tests passed with mandatory signed reviews, same-receipt retries, a disabled buyer and interrupted checkout rollback. |
+| 09 · a0802ef | 89 tests passed including session renewal, cancellation and the [isolated identity exercises](identity-coverage.md). |
+| 10 · integrated | 94 tests passed on Python 3.12.16 and 94 passed in the Python 3.12 Docker image with networking disabled and tests mounted read-only. |
+
+The staged builds used a clean environment with the final Flask patch. pip-audit 2.10.1 reported PYSEC-2026-2151 against Flask 3.1.2. After updating to 3.1.3, pip check passed and pip-audit reported no known vulnerabilities for the eight installed runtime packages. Other versions were PyOTP 2.9.0, blinker 1.9.0, click 8.5.1, itsdangerous 2.2.0, Jinja2 3.1.6, MarkupSafe 3.0.4 and Werkzeug 3.1.9. Transitive dependencies remain unpinned.
+
+### F08 · Browser and recovery checks
+
+Playwright drove Chromium 141.0.7390.37 against a disposable Compose project. At both widths the browser registered a fictional user, opened a real local Mailpit message, confirmed the account, handled duplicate signup and failed login, saved a 60-character name, joined the newsletter, handled empty search and missing product, recovered from insufficient credit and paid EGP 68 for a notebook. The keyboard check used Tab and Enter to skip navigation, reach the name field and submit it. No horizontal document overflow was observed at the checked states.
+
+| Width | After profile save | Receipt without private code |
+|---|---|---|
+| 375 px | [Mobile account](evidence/F08/profile-375.png) | [Mobile receipt](evidence/F08/receipt-375.png) |
+| 1440 px | [Desktop account](evidence/F08/profile-1440.png) | [Desktop receipt](evidence/F08/receipt-1440.png) |
+
+At 375 px, stopping Mailpit caused a registration failure. Restarting Mailpit allowed the same address to register and confirm. Restarting the shop preserved the session and order history. Separate browser checks used a 100-character product name, 500-character description and retirement while in a cart. The customer could remove the unavailable product. The header tests cover CSP, MIME sniffing, frame restrictions, referrer policy, restricted permissions and cross-origin isolation. Confirmation uses an external same-origin script.
+
+These runs used synthetic records and browser viewports. A separate keyboard-only test completed login, product selection, cart review and payment at both widths. Physical devices, live identity integrations and independent team review remain unverified.

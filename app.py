@@ -70,7 +70,7 @@ def create_app(config=None):
 
     @app.after_request
     def audit_denials(response):
-        if g.get('access_denied') or response.status_code in (400, 403, 429) or (
+        if g.get('access_denied') or response.status_code in (400, 403, 409, 429, 503) or (
                 response.status_code == 404 and request.endpoint == 'order_detail'):
             db = get_db()
             db.rollback()
@@ -230,6 +230,9 @@ def create_app(config=None):
 
     from admin import register_admin
     register_admin(app, get_db)
+
+    from response_headers import register_headers
+    register_headers(app)
 
     return app
 

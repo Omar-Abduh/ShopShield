@@ -60,7 +60,15 @@ Run the tests with:
 python -m unittest discover -s tests -v
 ```
 
-Tests use temporary databases and do not modify the demo database.
+Tests use temporary databases and do not modify the demo database. GitHub Actions runs the same discovery command on Python 3.12. For an offline run, install the dependencies in advance and leave SHOPSHIELD_SMTP_HOST unset.
+
+## Phase 2 checkout and account recovery
+
+Review the cart before each payment. A stale review returns the updated cart without charging. Retrying a completed submission opens its original receipt, even if you have since rebuilt the same cart.
+
+If Mailpit is unavailable during registration, wait for the service to restart and register again. A failed send rolls back the new account. For a previously created account, use the original confirmation message or log in after the link expires to request a replacement.
+
+Sign in again after an admin promotion. The shop limits server sessions to eight hours. Set SHOPSHIELD_PUBLIC_URL to the HTTPS origin when using TLS so the browser receives a Secure cookie. Protect the SQLite database and backups because they contain readable authenticator seeds. See [identity coverage](docs/identity-coverage.md) for the simulated course exercises.
 
 See [Phase 1 requirements and design](docs/phase-1-requirements-design.md) and the [security coverage matrix](docs/security.md) for the current scope and open work.
 
