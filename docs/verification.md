@@ -23,7 +23,6 @@ The observed environment contained Flask 3.1.2, PyOTP 2.9.0, blinker 1.9.0, clic
 | Omar | Confirm team size, project name, Week 14 date, submission channel and assessment window with the instructor before scheduling the exercise. |
 | Kamel and Larry | Confirm the requested additional demonstrations and comparison format. Verify outstanding [Phase 1 tasks](phase-1-tasks.md) against the [evidence index](evidence/index.md). |
 | Yassin | Before 09, confirm synthetic timing, location, hours, passkey and SAML requirements. Check for Lab 6 and updated materials. |
-| Ziad and Omar | Before 05, approve or revise the proposed 10% newsletter reward and 30% combined cap. The two existing public rates stay at 5% and 10%. |
 | Team | Record B01 inclusion or deferral before candidate freeze. A deferred bonus requires no release test or demonstration. |
 
 The [plan](ShopShield-Implementation-Plan.md) supplies the lecture, lab and brief references. This run did not independently check the LMS, instructor feedback, live email or browser behavior.
@@ -33,3 +32,15 @@ The [plan](ShopShield-Implementation-Plan.md) supplies the lecture, lab and brie
 Run `python -m unittest discover -s tests -p test_migrations.py -v` in the configured environment, then repeat full discovery. The fixture in `tests/phase1.sql` copies the schema from the pinned revision. The rollback test backs up a fictional database, interrupts creation of the last table, compares the reopened database with the backup, writes a legacy row and retries.
 
 On 16 December 2026 the four migration tests and 52 existing tests passed locally. An isolated Compose project served the catalogue before and after restarting the shop container. An edited WELCOME5 value of 8 survived startup. The rehearsal used disposable volumes and did not exercise mail delivery. Ziad’s independent review is pending.
+
+## 03 · Access and security events
+
+Run full discovery including `test_access.py` and `test_events.py`. The admin status endpoint in the tests exists only in the fixture. The actual admin screens belong to 07. Kamel’s independent review is pending.
+
+## 05 · Pricing decision
+
+Omar approved the 10% newsletter reward and 30% combined cap on 16 December 2026. WELCOME5 and THANKS10 start at 5% and 10%. Round the combined deduction down once, then allocate leftover pounds by fractional remainder and normalized code. A third public fixture models the extra 10% for arithmetic tests. Private reward issuance and redemption belong to 06. Larry’s independent review is pending.
+
+## Local test results on 16 December 2026
+
+Python 3.12.16 passed all 60 tests with change 03 alone (`3e1b77b`) and all 65 with 05 integrated (`b24f40b`). Run `python -m unittest discover -s tests -v` in the configured environment. The migration fixture deliberately logs unknown coupon entries. The test client rendered the cart and receipt. Browser and Compose checks for these changes remain open.

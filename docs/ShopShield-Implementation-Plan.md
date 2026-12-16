@@ -86,11 +86,11 @@ python3 -m venv .venv
 
 ## 03 · Use one access policy and event format
 
-- [ ] Move shop.py’s nested login_required helper into access.py. Preserve redirects and endpoint names. Extend app.py validate_login_session to load a current user from the database on each request using the existing token hash, expiry and confirmed email plus active status. Store the resolved identity in Flask g. Treat role changes as effective immediately.
-- [ ] Add admin_required and explicit resource ownership checks. Use the verified user ID in database predicates. Keep order_detail’s combined order/user lookup. Registration and profile forms must never set role, balance or ownership.
-- [ ] Check active status at password login, challenge completion and session creation. On disablement, atomically mark the account inactive and remove sessions and pending challenges. Re-enabling requires a new login. Recheck eligibility within sensitive write transactions.
-- [ ] Keep app.py protect_forms on all browser POSTs. Use POST for mutations, redirect after success and render helpful errors. Preserve the current 400 contract for invalid CSRF. Anonymous users go to login, signed-in non-admins receive 403 for admin routes, and inaccessible private orders return 404.
-- [ ] Add events.py with a short allowlist of event fields. Log changes with their transaction and record failed attempts separately after rollback. Define who reviews repeated failures and how long demo records remain. Test that no authentication secrets appear.
+- [x] Move shop.py’s nested login_required helper into access.py. Preserve redirects and endpoint names. Extend app.py validate_login_session to load a current user from the database on each request using the existing token hash, expiry and confirmed email plus active status. Store the resolved identity in Flask g. Treat role changes as effective immediately.
+- [x] Add admin_required and explicit resource ownership checks. Use the verified user ID in database predicates. Keep order_detail’s combined order/user lookup. Registration and profile forms must never set role, balance or ownership.
+- [x] Check active status at password login, challenge completion and session creation. On disablement, atomically mark the account inactive and remove sessions and pending challenges. Re-enabling requires a new login. Recheck eligibility within sensitive write transactions.
+- [x] Keep app.py protect_forms on all browser POSTs. Use POST for mutations, redirect after success and render helpful errors. Preserve the current 400 contract for invalid CSRF. Anonymous users go to login, signed-in non-admins receive 403 for admin routes, and inaccessible private orders return 404.
+- [x] Add events.py with a short allowlist of event fields. Log changes with their transaction and record failed attempts separately after rollback. Define who reviews repeated failures and how long demo records remain. Test that no authentication secrets appear.
 
 | Action | Guest / incomplete login | Active customer | Active admin | Disabled |
 |---|---|---|---|---|
@@ -110,11 +110,11 @@ python3 -m venv .venv
 
 ## 05 · Replace coupon constants with one pricing service
 
-- [ ] Move the calculation behind shop.py cart_data into pricing.py. Reuse it for the cart, checkout and receipt calculation. Preserve whole EGP, the 500 EGP initial demo credit, quantities 1–99 and the existing sum-then-round discount. Never accept a client-supplied payable amount.
-- [ ] Replace COUPONS with active database records. Normalize codes consistently. Before 05, record team approval in verification.md. Proposed defaults are 5% and 10% public codes, a 10% newsletter reward, and a maximum combined 30%. These are team choices. Reject an addition above the cap with a clear explanation. Keep public codes usable once per cart and again on later orders.
-- [ ] Update templates/cart.html to show subtotal, each applicable discount, combined deduction, payable total, remaining credit and a remove-code action. Remove hardcoded valid-code text. Never list another customer’s grant.
-- [ ] Allocate the rounded total by taking each discount’s integer floor, then distributing leftover pounds by largest fractional remainder, breaking ties by normalized code. Verify the allocations sum to the deduction and read receipts only from snapshots.
-- [ ] **tests/test_pricing.py** checks actual examples. A 75 EGP notebook with both public codes deducts 11 and costs 64. Adding the 10% reward deducts 18 in total and costs 57. Starting from 500 leaves 443. Cover duplicate codes, cap boundaries, invalid percentages, empty cart, removal and reused public codes on a new order.
+- [x] Move the calculation behind shop.py cart_data into pricing.py. Reuse it for the cart, checkout and receipt calculation. Preserve whole EGP, the 500 EGP initial demo credit, quantities 1–99 and the existing sum-then-round discount. Never accept a client-supplied payable amount.
+- [x] Replace COUPONS with active database records. Normalize codes consistently. Omar approved these rules on 16 December 2026. Use 5% and 10% public codes, a 10% newsletter reward, and a maximum combined 30%. Reject an addition above the cap with a clear explanation. Keep public codes usable once per cart and again on later orders.
+- [x] Update templates/cart.html to show subtotal, each applicable discount, combined deduction, payable total, remaining credit and a remove-code action. Remove hardcoded valid-code text. Never list another customer’s grant.
+- [x] Allocate the rounded total by taking each discount’s integer floor, then distributing leftover pounds by largest fractional remainder, breaking ties by normalized code. Verify the allocations sum to the deduction and read receipts only from snapshots.
+- [x] **tests/test_pricing.py** checks actual examples. A 75 EGP notebook with both public codes deducts 11 and costs 64. Adding the 10% reward deducts 18 in total and costs 57. Starting from 500 leaves 443. Cover duplicate codes, cap boundaries, invalid percentages, empty cart, removal and reused public codes on a new order.
 
 ## 06 · Issue and consume newsletter rewards
 
