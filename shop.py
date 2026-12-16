@@ -115,9 +115,19 @@ def register_shop(app, get_db):
         db.execute('UPDATE wallets SET balance = balance - ? WHERE user_id = ?', (total, user_id))
         cursor = db.execute('INSERT INTO orders (user_id, total) VALUES (?, ?)', (user_id, total))
         order_id = cursor.lastrowid
-        db.executemany('INSERT INTO order_discounts (order_id, code_label, percentage, amount) VALUES (?, ?, ?, ?)',
-                       [(order_id, row['code'], row['percentage'], quote['amounts'][row['code']])
-                        for row in quote['coupons']])
+        for coupon in quote['coupons']:
+            code = coupon['code']
+            label = code
+            if coupon['kind'] == 'private':
+                redeemed = db.execute('UPDATE reward_grants SET redeemed_order_id=? '
+                                      'WHERE user_id=? AND code=? AND redeemed_order_id IS NULL',
+                                      (order_id, user_id, code))
+                if redeemed.rowcount != 1:
+                    abort(400, 'Reward unavailable. Please review your cart.')
+                label = 'Newsletter reward'
+                record(db, 'reward_redeemed', 'success', order_id)
+            db.execute('INSERT INTO order_discounts (order_id, code_label, percentage, amount) VALUES (?, ?, ?, ?)',
+                       (order_id, label, coupon['percentage'], quote['amounts'][code]))
         db.executemany('INSERT INTO order_items (order_id, name, price, quantity) VALUES (?, ?, ?, ?)',
                        [(order_id, item['name'], item['price'], item['quantity']) for item in items])
         db.execute('DELETE FROM cart_items WHERE user_id = ?', (user_id,))

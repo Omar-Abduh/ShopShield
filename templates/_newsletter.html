@@ -1,0 +1,15 @@
+<section>
+  <h2>Demo newsletter</h2>
+  {% if not reward %}
+    <p>Join this fictional newsletter for a one-time {{ newsletter_percent }}% discount. No emails will be sent.</p>
+    <form method="post" action="{{ url_for('newsletter') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button>Join newsletter</button>
+    </form>
+  {% elif reward.redeemed_order_id %}
+    <p>Reward redeemed on <a href="{{ url_for('order_detail', order_id=reward.redeemed_order_id) }}">order #{{ reward.redeemed_order_id }}</a>.</p>
+  {% else %}
+    <p>Apply your {{ newsletter_percent }}% code in your <a href="{{ url_for('cart') }}">cart</a>.</p>
+    <code style="overflow-wrap:anywhere">{{ reward.code }}</code>
+  {% endif %}
+</section>
