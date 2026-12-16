@@ -101,3 +101,47 @@ class TwoFactorTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.location.endswith('/login'))
         self.assertEqual(self.client.get('/account').status_code, 302)
+
+    def test_cancel_consumes_pending_challenge(self):
+        self.enable_factor()
+        self.start_login()
+        self.client.get('/two-factor/verify')
+        self.assertEqual(self.client.post('/logout').status_code, 400)
+        self.assertEqual(self.client.post('/logout', data={'csrf_token': self.token()}).status_code, 302)
+        with self.app.app_context():
+            self.assertFalse(get_db().execute('SELECT 1 FROM challenges').fetchone())
+        self.assertEqual(self.client.get('/account').status_code, 302)
+
+    def test_enrollment_renews_session_and_hides_seed(self):
+        self.client.get('/two-factor/setup')
+        old = self.client.get_cookie('session').value
+        with self.app.app_context():
+            secret = get_db().execute('SELECT secret FROM two_factor').fetchone()[0]
+        self.client.post('/two-factor/setup', data={'csrf_token': self.token(), 'code': pyotp.TOTP(secret).now()})
+        self.assertEqual(self.client.get('/account').status_code, 200)
+        self.assertNotIn(secret.encode(), self.client.get('/two-factor/setup', follow_redirects=True).data)
+        self.client.set_cookie('session', old)
+        self.assertEqual(self.client.get('/account').status_code, 302)
+
+    def test_repeat_login_and_promotion_retire_old_sessions(self):
+        self.client.get('/login')
+        old = self.client.get_cookie('session').value
+        self.start_login()
+        other = self.app.test_client()
+        other.set_cookie('session', old)
+        self.assertEqual(other.get('/account').status_code, 302)
+        self.assertEqual(self.client.get('/account').status_code, 200)
+        result = self.app.test_cli_runner().invoke(args=['promote-admin', 'user@example.com'])
+        self.assertEqual(result.exit_code, 0)
+        self.assertEqual(self.client.get('/admin').status_code, 302)
+
+    def test_cookie_policy_and_private_responses(self):
+        for path in ('/account', '/login', '/orders', '/cart', '/two-factor/setup'):
+            self.assertTrue(self.client.get(path).cache_control.no_store, path)
+        self.assertEqual(self.app.permanent_session_lifetime.total_seconds(), 8 * 3600)
+        for scheme in ('https', 'http'):
+            app = create_app({'SECRET_KEY': 'test-key', 'PUBLIC_BASE_URL': scheme + '://example.test'})
+            cookie = app.test_client().get('/login').headers['Set-Cookie']
+            self.assertIn('HttpOnly', cookie)
+            self.assertIn('SameSite=Lax', cookie)
+            self.assertEqual('Secure' in cookie, scheme == 'https')

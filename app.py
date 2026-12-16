@@ -5,6 +5,7 @@ import re
 import secrets
 import sqlite3
 import time
+from datetime import timedelta
 from pathlib import Path
 
 import click
@@ -23,12 +24,15 @@ def create_app(config=None):
     app.config.update(
         SECRET_KEY=os.environ.get('SHOPSHIELD_SECRET_KEY'),
         DATABASE=str(BASE_DIR / 'instance' / 'shopshield.sqlite'),
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE='Lax',
         PUBLIC_BASE_URL=os.environ.get('SHOPSHIELD_PUBLIC_URL', 'http://127.0.0.1:5000'),
     )
     if config:
         app.config.update(config)
+    if app.config['PUBLIC_BASE_URL'].lower().startswith('https://'):
+        app.config['SESSION_COOKIE_SECURE'] = True
     if not app.config['SECRET_KEY']:
         raise RuntimeError('Set SHOPSHIELD_SECRET_KEY before starting the app.')
 
@@ -53,7 +57,10 @@ def create_app(config=None):
                                 (email.strip().lower(),))
             if result.rowcount != 1:
                 raise click.ClickException('Expected an active, confirmed account.')
-        click.echo('Admin role assigned.')
+            uid = db.execute('SELECT id FROM users WHERE email=?', (email.strip().lower(),)).fetchone()[0]
+            db.execute('DELETE FROM auth_sessions WHERE user_id=?', (uid,))
+            db.execute('DELETE FROM challenges WHERE user_id=?', (uid,))
+        click.echo('Admin role assigned. Sign in again.')
 
     @app.before_request
     def validate_login_session():
@@ -81,9 +88,10 @@ def create_app(config=None):
                 abort(400)
 
     @app.after_request
-    def protect_confirmation_page(response):
-        if request.path == '/verify-email':
+    def protect_dynamic_pages(response):
+        if request.endpoint != 'static':
             response.headers['Cache-Control'] = 'no-store'
+        if request.path == '/verify-email':
             response.headers['Referrer-Policy'] = 'no-referrer'
         return response
 
@@ -186,6 +194,7 @@ def create_app(config=None):
                     db.commit()
                     return render_template('login.html'), 403
                 db.execute('DELETE FROM login_attempts WHERE address = ?', (address,))
+                revoke_browser_credentials(db)
                 factor = db.execute('SELECT enabled FROM two_factor WHERE user_id = ?', (user['id'],)).fetchone()
                 if factor and factor['enabled']:
                     from two_factor import start_challenge
@@ -205,10 +214,9 @@ def create_app(config=None):
 
     @app.post('/logout')
     def logout():
-        token = session.get('auth_token')
-        if token:
+        if session.get('auth_token') or session.get('two_factor_challenge'):
             db = get_db()
-            db.execute('DELETE FROM auth_sessions WHERE token_hash = ?', (hashlib.sha256(token.encode()).hexdigest(),))
+            revoke_browser_credentials(db)
             log_event(db, 'logout', 'success')
             db.commit()
         session.clear()
@@ -224,6 +232,15 @@ def create_app(config=None):
     register_admin(app, get_db)
 
     return app
+
+
+def revoke_browser_credentials(db):
+    token = session.get('auth_token')
+    if token:
+        db.execute('DELETE FROM auth_sessions WHERE token_hash=?', (hashlib.sha256(token.encode()).hexdigest(),))
+    pending = session.get('two_factor_challenge')
+    if pending:
+        db.execute('DELETE FROM challenges WHERE token_hash=?', (hashlib.sha256(pending.encode()).hexdigest(),))
 
 
 def start_authenticated_session(db, user_id):

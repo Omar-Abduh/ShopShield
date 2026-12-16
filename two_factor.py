@@ -11,12 +11,6 @@ from flask import g, flash, redirect, render_template, request, session, url_for
 
 
 def register_two_factor(app, get_db, start_authenticated_session):
-    @app.after_request
-    def prevent_code_page_caching(response):
-        if request.path.startswith('/two-factor/'):
-            response.headers['Cache-Control'] = 'no-store'
-        return response
-
     @app.route('/two-factor/setup', methods=['GET', 'POST'])
     @login_required
     def two_factor_setup():
@@ -41,7 +35,9 @@ def register_two_factor(app, get_db, start_authenticated_session):
             if re.fullmatch(r'[0-9]{6}', code) and pyotp.TOTP(record['secret']).verify(code):
                 db.execute('UPDATE two_factor SET enabled = 1, last_counter = ? WHERE user_id = ?', (int(time.time()) // 30, user_id))
                 log_event(db, 'two_factor_setup', 'success', user_id)
-                db.commit()
+                db.execute('DELETE FROM auth_sessions WHERE user_id=?', (user_id,))
+                db.execute('DELETE FROM challenges WHERE user_id=?', (user_id,))
+                start_authenticated_session(db, user_id)
                 flash('Two-factor authentication is enabled.')
                 return redirect(url_for('account'))
             log_event(db, 'two_factor_setup', 'denied')
