@@ -9,6 +9,7 @@ from pathlib import Path
 
 import click
 from flask import Flask, abort, current_app, flash, g, redirect, render_template, request, session, url_for
+from migrations import upgrade
 from werkzeug.security import check_password_hash, generate_password_hash
 
 
@@ -39,6 +40,18 @@ def create_app(config=None):
     def initialize_database():
         init_db()
         click.echo('Database initialized. Existing records were kept.')
+
+    @app.cli.command('promote-admin')
+    @click.argument('email')
+    def promote_admin(email):
+        db = get_db()
+        with db:
+            result = db.execute("UPDATE users SET role='admin' WHERE email=? AND is_active=1 "
+                                "AND id IN (SELECT user_id FROM email_verifications WHERE confirmed=1)",
+                                (email.strip().lower(),))
+            if result.rowcount != 1:
+                raise click.ClickException('Expected an active, confirmed account.')
+        click.echo('Admin role assigned.')
 
     @app.before_request
     def validate_login_session():
@@ -216,7 +229,8 @@ def start_authenticated_session(db, user_id):
     now = int(time.time())
     db.execute('DELETE FROM auth_sessions WHERE expires_at <= ?', (now,))
     expires_at = now + int(current_app.permanent_session_lifetime.total_seconds())
-    db.execute('INSERT INTO auth_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', (digest, user_id, expires_at))
+    db.execute('INSERT INTO auth_sessions (token_hash, user_id, expires_at, created_at, last_verified_at) '
+               'VALUES (?, ?, ?, ?, ?)', (digest, user_id, expires_at, now, now))
     db.commit()
     session.clear()
     session['user_id'] = user_id
@@ -227,6 +241,7 @@ def get_db():
     if 'db' not in g:
         from flask import current_app
         g.db = sqlite3.connect(current_app.config['DATABASE'])
+        g.db.execute('PRAGMA foreign_keys = ON')
         g.db.row_factory = sqlite3.Row
     return g.db
 
@@ -235,7 +250,13 @@ def init_db():
     from flask import current_app
     Path(current_app.config['DATABASE']).parent.mkdir(parents=True, exist_ok=True)
     db = get_db()
+    with db:
+        initialize_schema(db)
+
+
+def initialize_schema(db):
     db.executescript('''
+        BEGIN IMMEDIATE;
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL
         );
@@ -281,4 +302,8 @@ def init_db():
             ('Pen set', 'A set of three blue ink pens.', 40),
             ('Desk organizer', 'Keep small desk items together.', 120),
         ])
-    db.commit()
+    upgrade(db)
+    unknown = db.execute("SELECT count(*) FROM cart_coupons LEFT JOIN coupons USING(code) "
+                         "WHERE coupons.code IS NULL").fetchone()[0]
+    if unknown:
+        current_app.logger.warning('%d unknown cart coupon entries need review.', unknown)

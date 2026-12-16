@@ -73,3 +73,15 @@ Each member must review and understand the work they submit, cite sources, and m
 - Flask documentation: https://flask.palletsprojects.com/
 - Python SQLite documentation: https://docs.python.org/3/library/sqlite3.html
 - Werkzeug password hashing: https://werkzeug.palletsprojects.com/en/stable/utils/#module-werkzeug.security
+
+## Phase 2 database and demo roles
+
+Back up the database before upgrading an existing installation. Stop writers and use SQLite’s backup command or API. Run `flask --app app:create_app init-db` in the configured local environment. Compose runs this on startup. If an upgrade fails, stop the app and verify the previous schema and records before retrying. Restore a verified backup to a separate location if needed.
+
+Register three fictional accounts through the shop, for example `alice@example.com`, `bob@example.com` and `admin@example.com`. Open each confirmation link in Mailpit and sign out between accounts. Leave Alice and Bob as customers. Promote only the confirmed demo administrator.
+
+```sh
+docker compose exec shopshield flask --app app:create_app promote-admin admin@example.com
+```
+
+For a local installation omit `docker compose exec shopshield`. The command sets a database role. Admin routes and role enforcement are scheduled for later changes. See the [implementation plan](docs/ShopShield-Implementation-Plan.md).

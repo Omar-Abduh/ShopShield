@@ -34,3 +34,13 @@ This is a working document, not the completed security design or attack evidence
 For each applicable topic, document the scenario, root cause, route and inputs, expected and observed results, defense location, and screenshots or sanitized output. Demonstrate both an isolated naive implementation and the defended version as required by the brief. Never put a vulnerable version on a public server. Record tests that cannot run yet as pending, not passed.
 
 This starter is for local learning, not real users or public deployment. Real email delivery, account recovery, admin authorization, HTTPS configuration and complete security testing are not implemented. Login rate limiting exists but has limitations described in account-threat-model.md.
+
+## Phase 2 review
+
+Track comparison IDs A01–A06 and lab records in the [evidence index](evidence/index.md). The table above describes Phase 1. A stored role alone grants no admin functionality.
+
+| ID | Failure to prevent | Expected result and evidence |
+|---|---|---|
+| DB01 | A partial upgrade leaves existing accounts or receipts unusable | Roll back the schema and data together. See `app.init_db`, `migrations.upgrade` and `test_rollback_reopen_and_retry` in [migration tests](../tests/test_migrations.py). Ziad review pending. |
+| DB02 | Demo promotion accepts an ineligible account | The CLI updates only an active, confirmed account. See `promote_admin` and `test_promotion_requires_active_confirmed_account`. Kamel review pending. |
+| DB03 | Restart resets edited rates or changes old receipts | Seed once and preserve historical rows. See `test_fresh_and_repeat` and `test_legacy_rows_survive`. Larry review pending. |
