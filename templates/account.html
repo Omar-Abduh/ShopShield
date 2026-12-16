@@ -8,7 +8,8 @@
   <form class="form" method="post" action="{{ url_for('profile') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label for="display-name">Display name</label>
-    <input id="display-name" name="display_name" autocomplete="nickname" dir="auto"
+    <small id="name-help">Use 1 to 60 characters. This does not change your sign-in email.</small>
+    <input aria-describedby="name-help" id="display-name" name="display_name" autocomplete="nickname" dir="auto"
            value="{{ user.display_name or '' }}" maxlength="60" required>
     <button>Save display name</button>
   </form>

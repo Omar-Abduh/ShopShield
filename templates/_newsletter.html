@@ -10,6 +10,6 @@
     <p>Reward redeemed on <a href="{{ url_for('order_detail', order_id=reward.redeemed_order_id) }}">order #{{ reward.redeemed_order_id }}</a>.</p>
   {% else %}
     <p>Apply your {{ newsletter_percent }}% code in your <a href="{{ url_for('cart') }}">cart</a>.</p>
-    <code style="overflow-wrap:anywhere">{{ reward.code }}</code>
+    <code>{{ reward.code }}</code>
   {% endif %}
 </section>

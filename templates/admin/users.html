@@ -14,7 +14,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="active" value="{{ 1 - user.is_active }}">
       <label><input type="checkbox" name="confirm" value="yes" required> Confirm change for this user</label>
-      <button>{{ 'Disable' if user.is_active else 'Restore' }} account</button>
+      <button aria-label="{{ 'Disable' if user.is_active else 'Restore' }} account for {{ user.email }}">{{ 'Disable' if user.is_active else 'Restore' }} account</button>
     </form>
     {% else %}<p>Your account</p>{% endif %}
   </article>

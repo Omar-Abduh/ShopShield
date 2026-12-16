@@ -7,11 +7,12 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <header class="site-header"><div class="wrap nav">
   <a class="brand" href="{{ url_for('index') }}">ShopShield<span>.</span></a>
   <nav aria-label="Main navigation"><a href="{{ url_for('index') }}">Products</a>{% if session.get('user_id') %}{% if g.user and g.user.role == 'admin' %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}<a href="{{ url_for('cart') }}">Cart</a><a href="{{ url_for('account') }}">My account</a><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link-button">Log out</button></form>{% else %}<a href="{{ url_for('login') }}">Log in</a><a href="{{ url_for('register') }}">Register</a>{% endif %}</nav>
 </div></header>
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   {% with messages = get_flashed_messages() %}{% if messages %}<div class="messages" role="status">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}{% endwith %}
   {% block content %}{% endblock %}
 </main>
