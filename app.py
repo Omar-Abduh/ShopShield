@@ -9,7 +9,7 @@ from pathlib import Path
 
 import click
 from flask import Flask, abort, current_app, flash, g, redirect, render_template, request, session, url_for
-from access import login_required, resolve_user
+from access import resolve_user
 from events import ACTIONS, record as log_event
 from migrations import upgrade
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -214,10 +214,8 @@ def create_app(config=None):
         session.clear()
         return redirect(url_for('index'))
 
-    @app.get('/account')
-    @login_required
-    def account():
-        return render_template('account.html', user=g.user)
+    from account import register_profile
+    register_profile(app, get_db)
 
     return app
 

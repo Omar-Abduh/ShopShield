@@ -1,2 +1,27 @@
-{% extends 'base.html' %}{% block title %}My account · ShopShield{% endblock %}
-{% block content %}<section class="detail"><p class="eyebrow">YOUR ACCOUNT</p><h1>Welcome back.</h1><p>Signed in as <strong>{{ user.email }}</strong></p><p><a href="{{ url_for('two_factor_setup') }}">Set up two-factor authentication</a></p><p><a href="{{ url_for('orders') }}">View orders</a></p><p class="note">Profile editing is planned for a later phase.</p><a href="{{ url_for('index') }}">Browse products →</a></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}My account · ShopShield{% endblock %}
+{% block content %}
+<section class="detail">
+  <p class="eyebrow">YOUR ACCOUNT</p>
+  <h1>Welcome back.</h1>
+  <p>Signed in as <strong>{{ user.email }}</strong></p>
+  <form class="form" method="post" action="{{ url_for('profile') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="display-name">Display name</label>
+    <input id="display-name" name="display_name" autocomplete="nickname" dir="auto"
+           value="{{ user.display_name or '' }}" maxlength="60" required>
+    <button>Save display name</button>
+  </form>
+  <p><a href="{{ url_for('two_factor_setup') }}">Set up two-factor authentication</a></p>
+  {% include '_sessions.html' ignore missing %}
+  {% if newsletter_percent is defined %}{% include '_newsletter.html' ignore missing %}{% endif %}
+  <h2>Recent orders</h2>
+  {% for order in orders %}
+    <p><a href="{{ url_for('order_detail', order_id=order.id) }}">Order #{{ order.id }}</a> — EGP {{ order.total }}</p>
+  {% else %}
+    <p>You have no orders yet.</p>
+  {% endfor %}
+  <p><a href="{{ url_for('orders') }}">View all orders</a></p>
+  <a href="{{ url_for('index') }}">Browse products →</a>
+</section>
+{% endblock %}
