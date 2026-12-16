@@ -1,6 +1,6 @@
 # ShopShield
 
-ShopShield is a small Python online shop for the CET431 Software Security project. This is a **Phase 1 starter**, intended for a local course environment. Products and prices are fictional.
+ShopShield is a small Python online shop for the CET431 Software Security project. This Phase 2 build is intended for a local course environment. Products and prices are fictional.
 
 ## What works
 
@@ -9,8 +9,10 @@ ShopShield is a small Python online shop for the CET431 Software Security projec
 - Apply fictional coupons, pay with fictional store credit, and view your own demo orders.
 - Basic protections: password hashing, parameterized database queries, CSRF tokens on forms, escaped templates, and a login check for the account page.
 - Optional authenticator-app two-factor login; see [two-factor setup](docs/two-factor.md).
+- Save a display name, see recent orders and join the fictional newsletter for a one-time 10% reward. Apply the code from My account in the cart. The combined discount limit is 30%.
+- As an admin, disable or restore users, manage products and set public coupon rates.
 
-Profile editing, newsletter, and admin features are not implemented yet. This is not ready for real users or public deployment.
+This is not ready for real users or public deployment.
 
 ## Run with Docker
 
@@ -44,7 +46,7 @@ flask --app 'app:create_app' run
 
 Open <http://127.0.0.1:5000>. The key lasts for the current terminal session. If you start a new terminal, activate the environment and set a new key again; changing it signs users out. Never commit or share a real secret key.
 
-The `init-db` command creates `instance/shopshield.sqlite` and adds demo products when the product table is empty. Store credit (EGP 500 per account), products, coupon codes, and transactions are fictional demo data. It does not delete existing data. After updating an existing installation, run `init-db` again to add any new tables; existing logins must sign in again. The database and virtual environment are ignored by Git. Register your own normal test account with a fictional email and a password of at least 10 characters. There is **no admin account yet**.
+The `init-db` command creates `instance/shopshield.sqlite` and adds demo products when the product table is empty. Store credit (EGP 500 per account), products, coupon codes, and transactions are fictional demo data. It does not delete existing data. After updating an existing installation, run `init-db` again to add any new tables; existing logins must sign in again. The database and virtual environment are ignored by Git. Register your own normal test account with a fictional email and a password of at least 10 characters. No administrator is seeded. Follow the demo role instructions below.
 
 ### Confirm a demo account
 
@@ -84,4 +86,4 @@ Register three fictional accounts through the shop, for example `alice@example.c
 docker compose exec shopshield flask --app app:create_app promote-admin admin@example.com
 ```
 
-For a local installation omit `docker compose exec shopshield`. The command sets a database role. Admin routes and role enforcement are scheduled for later changes. See the [implementation plan](docs/ShopShield-Implementation-Plan.md).
+For a local installation omit `docker compose exec shopshield`. The command sets a database role. Open Admin from the navigation bar after promotion. Disabling another account revokes its sessions. Retired products and coupons remain in storage for historical orders. See the [implementation plan](docs/ShopShield-Implementation-Plan.md).

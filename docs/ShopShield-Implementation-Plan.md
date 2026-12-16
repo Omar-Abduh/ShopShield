@@ -103,10 +103,10 @@ python3 -m venv .venv
 
 ## 04 · Finish the customer account
 
-- [ ] Keep GET /account and its email, TOTP setup and order-history link. Add a display-name form and recent personal orders or an explicit empty state. Replace the placeholder in templates/account.html. Reuse the existing /orders and /orders/{id} views.
-- [ ] Add POST /account/profile. Accept only display_name, trim outer whitespace, support Unicode, reject control characters and require 1–60 characters after trimming. Keep the verified email read-only. Render values through escaped templates. Redirect to the saved view.
-- [ ] Add tests/test_profile.py for a first save, edit, invalid input, persisted change after login, unchanged email/role/balance, escaped output, missing CSRF and separation between A and B. Check empty and populated history.
-- [ ] Reserve independent template sections for newsletter and sessions. Keep forms separate so one submit cannot change another setting.
+- [x] Keep GET /account and its email, TOTP setup and order-history link. Add a display-name form and recent personal orders or an explicit empty state. Replace the placeholder in templates/account.html. Reuse the existing /orders and /orders/{id} views.
+- [x] Add POST /account/profile. Accept only display_name, trim outer whitespace, support Unicode, reject control characters and require 1–60 characters after trimming. Keep the verified email read-only. Render values through escaped templates. Redirect to the saved view.
+- [x] Add tests/test_profile.py for a first save, edit, invalid input, persisted change after login, unchanged email/role/balance, escaped output, missing CSRF and separation between A and B. Check empty and populated history.
+- [x] Reserve independent template sections for newsletter and sessions. Keep forms separate so one submit cannot change another setting.
 
 ## 05 · Replace coupon constants with one pricing service
 
@@ -118,10 +118,10 @@ python3 -m venv .venv
 
 ## 06 · Issue and consume newsletter rewards
 
-- [ ] Add newsletter.py, register it using the existing register_shop pattern, and render templates/_newsletter.html on the account page. POST /account/newsletter requires a confirmed, active identity and CSRF. Explain the fictional subscription and reward before the action.
-- [ ] Within one write transaction, create the subscription, generate an unpredictable unique code, create the private coupon and link the grant. On repeat signup, show the existing entitlement or redeemed status. Never issue a second grant. Keep ownership immutable and separate private grants from public admin editing.
-- [ ] Use POST /cart/coupon for both types. Check grant ownership, active status and redemption both when applying and at checkout. A removed code, abandoned cart or failed payment leaves the reward available. Show the code only to its owner and mask it in historical records.
-- [ ] **tests/test_newsletter.py** covers first signup, repeat signup, two concurrent clients for the same account, separate customer B, invalid CSRF, interrupted issuance, insufficient funds, successful payment and a subsequent order. Verify row counts and actual balances, not just page messages.
+- [x] Add newsletter.py, register it using the existing register_shop pattern, and render templates/_newsletter.html on the account page. POST /account/newsletter requires a confirmed, active identity and CSRF. Explain the fictional subscription and reward before the action.
+- [x] Within one write transaction, create the subscription, generate an unpredictable unique code, create the private coupon and link the grant. On repeat signup, show the existing entitlement or redeemed status. Never issue a second grant. Keep ownership immutable and separate private grants from public admin editing.
+- [x] Use POST /cart/coupon for both types. Check grant ownership, active status and redemption both when applying and at checkout. A removed code, abandoned cart or failed payment leaves the reward available. Show the code only to its owner and mask it in historical records.
+- [x] **tests/test_newsletter.py** covers first signup, repeat signup, two concurrent clients for the same account, separate customer B, invalid CSRF, interrupted issuance, insufficient funds, successful payment and a subsequent order. Verify row counts and actual balances, not just page messages.
 
 ## 07 · Implement an admin panel
 
@@ -133,7 +133,7 @@ python3 -m venv .venv
 | GET /admin/products, POST create/edit/retire/restore under /admin/products | Validate bounded name and description, positive integer EGP price and valid ID. Increment revision on change. | Catalogue and search reflect updates. Retired products cannot be purchased. Old receipts retain old names and prices. |
 | GET /admin/coupons, POST create/edit/retire/restore under /admin/coupons | Manage public codes, percentages and status. Keep established codes immutable and normalized. Restrict private grant administration. | Retired codes stop applying, edited percentages trigger review and restarting does not reset changes. |
 
-- [ ] Filter both catalogue.py queries by active status and retain literal-search escaping. Apply the same availability policy in add_to_cart, change_cart and checkout. Show unavailable cart items with a remove action. Block checkout until resolved.
+- [x] Filter both catalogue.py queries by active status and retain literal-search escaping. Apply the same availability policy in add_to_cart, change_cart and checkout. Show unavailable cart items with a remove action. Block checkout until resolved.
 - [ ] Exercise all screens with guest, customer, disabled and admin fixtures. Test duplicate names where prohibited, duplicate coupon codes, invalid IDs, bad prices, stale updates, CSRF, audit records, retirement and restoration. Include successful customer-facing verification after each admin operation.
 
 ## 08 · Make checkout correct across all changes

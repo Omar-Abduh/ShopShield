@@ -47,6 +47,6 @@ Track comparison IDs A01–A06 and lab records in the [evidence index](evidence/
 
 ## Access and event review
 
-The shared policy resolves the current role on each request and again under the write lock for protected POSTs. Admin screens are pending in 07. Only the local database operator can read events. No browser endpoint exposes them.
+The shared policy resolves the current role on each request and again under the write lock for protected POSTs. The admin screens in admin.py require the current admin role. The earlier threat model and lab table describe Phase 1. Only the local database operator can read events. No browser endpoint exposes them.
 
 For this course demo, Omar reviews repeated denials after each exercise and shares only redacted counts with Kamel. Group failures by action and five-minute interval. Investigate five or more denials per interval. Anonymous events cannot identify a person. Keep raw events in the private demo database for up to seven days, then remove them during manual cleanup. Automated alerts and deletion are outside this change.

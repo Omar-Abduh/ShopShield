@@ -44,3 +44,15 @@ Omar approved the 10% newsletter reward and 30% combined cap on 16 December 2026
 ## Local test results on 16 December 2026
 
 Python 3.12.16 passed all 60 tests with change 03 alone (`3e1b77b`) and all 65 with 05 integrated (`b24f40b`). Run `python -m unittest discover -s tests -v` in the configured environment. The migration fixture deliberately logs unknown coupon entries. The test client rendered the cart and receipt. Browser and Compose checks for these changes remain open.
+
+## 04, 06 and 07 · 16 December 2026
+
+| Revision | Python 3.12.16 full suite | New coverage |
+|---|---|---|
+| 3178cdd | 68 passed | Display names, account isolation and order history |
+| bdc61bd | 72 passed | Concurrent signup, one redemption, private code masking and rollback |
+| bb6d5fa | 78 passed | Admin permissions, user status, product and coupon lifecycle, stale edits and changed discounts |
+
+A clean archive of bb6d5fa passed full discovery and a Chromium smoke check using preconfirmed fictional accounts. At 375 and 1440 pixels the checked pages had no horizontal document overflow. A customer saved a display name, joined the newsletter and paid EGP 68 for the EGP 75 notebook. An admin opened all three management screens and created a product. The run did not exercise email delivery, Docker or physical devices.
+
+Product names and descriptions are limited to 100 and 500 characters. Prices range from 1 to 1,000,000 whole EGP. Public coupon rates range from 1 to 30%, and NEWS- is reserved. Admin edits increment revisions. The browser submits a signed cart review with checkout. Older clients can omit it only for unedited records. Change 08 still needs mandatory review for every client and a unique checkout identifier. Independent reviews by Kamel and Larry remain open.
