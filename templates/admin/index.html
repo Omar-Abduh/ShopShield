@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Admin · ShopShield{% endblock %}
+{% block content %}
+<section class="detail">
+  <p class="eyebrow">SHOP MANAGEMENT</p>
+  <h1>Admin</h1>
+  <p><a href="{{ url_for('admin_users') }}">Users</a> · Disable or restore access</p>
+  <p><a href="{{ url_for('admin_products') }}">Products</a> · Manage listings and prices</p>
+  <p><a href="{{ url_for('admin_coupons') }}">Public coupons</a> · Manage codes and discounts</p>
+</section>
+{% endblock %}

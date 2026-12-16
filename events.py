@@ -5,7 +5,8 @@ from flask import g
 
 
 ACTIONS = {'login', 'two_factor_verify', 'two_factor_setup', 'access', 'account_status',
-           'checkout', 'add_to_cart', 'change_cart', 'apply_coupon', 'logout', 'profile', 'newsletter', 'reward_redeemed'}
+           'checkout', 'add_to_cart', 'change_cart', 'apply_coupon', 'logout', 'profile', 'newsletter', 'reward_redeemed',
+           'product', 'coupon'}
 
 
 def record(db, action, outcome, target_id=None):

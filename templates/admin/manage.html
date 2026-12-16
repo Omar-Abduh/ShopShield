@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% set section = 'products' if products else 'coupons' %}
+{% set kind = 'product' if products else 'coupon' %}
+{% block title %}{{ section | title }} · ShopShield{% endblock %}
+{% macro fields(row) %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if row %}<input type="hidden" name="revision" value="{{ row.revision }}">{% endif %}
+  {% if products %}
+    <label>Name <input name="name" maxlength="100" required value="{{ row.name if row else '' }}"></label>
+    <label>Description <textarea name="description" maxlength="500" required>{{ row.description if row else '' }}</textarea></label>
+    <label>Price (EGP) <input type="number" name="price" min="1" max="1000000" required value="{{ row.price if row else '' }}"></label>
+  {% else %}
+    {% if not row %}<label>Public code <input name="code" maxlength="30" required></label>{% endif %}
+    <label>Discount (%) <input type="number" name="percentage" min="1" max="{{ cap }}" required value="{{ row.percentage if row else '' }}"></label>
+  {% endif %}
+{% endmacro %}
+{% block content %}
+<section class="detail management">
+  <a class="back" href="{{ url_for('admin') }}">← Admin</a>
+  <h1>{{ 'Products' if products else 'Public coupons' }}</h1>
+  {% if not products %}<p>Use letters, numbers, underscores or hyphens. NEWS- is reserved for newsletter rewards. Codes cannot be renamed.</p>{% endif %}
+  <details>
+    <summary>Add {{ kind }}</summary>
+    <form class="form" method="post" action="{{ url_for('create_' + kind) }}">
+      {{ fields(none) }}<button>Create {{ kind }}</button>
+    </form>
+  </details>
+  {% for row in rows %}
+  <article class="product-card">
+    <p class="eyebrow">{{ 'ACTIVE' if row.is_active else 'RETIRED' }} · #{{ row.id }}</p>
+    <h2>{{ row.name if products else row.code }}</h2>
+    <p>{{ 'EGP ' ~ row.price if products else row.percentage ~ '%' }}</p>
+    <details>
+      <summary>Edit {{ kind }}</summary>
+      <form class="form" method="post" action="{{ url_for('manage_item', section=section, item_id=row.id, action='edit') }}">
+        {{ fields(row) }}<button>Save changes</button>
+      </form>
+    </details>
+    {% set action = 'retire' if row.is_active else 'restore' %}
+    <form method="post" action="{{ url_for('manage_item', section=section, item_id=row.id, action=action) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="revision" value="{{ row.revision }}">
+      <button>{{ action | title }} {{ kind }}</button>
+    </form>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

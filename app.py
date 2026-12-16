@@ -220,6 +220,9 @@ def create_app(config=None):
     from newsletter import register_newsletter
     register_newsletter(app, get_db)
 
+    from admin import register_admin
+    register_admin(app, get_db)
+
     return app
 
 

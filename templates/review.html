@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Review your cart · ShopShield{% endblock %}
+{% block content %}
+<section class="detail">
+  <h1>Your cart changed</h1>
+  <p>No payment was taken. Check the current items, discounts and total before paying.</p>
+  <a href="{{ url_for('cart') }}">Review your cart</a>
+</section>
+{% endblock %}

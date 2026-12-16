@@ -1,3 +1,5 @@
+import hmac
+import json
 import sqlite3
 from access import login_required
 from events import record
@@ -7,6 +9,13 @@ from flask import abort, redirect, render_template, request, g, url_for
 
 
 def register_shop(app, get_db):
+    def review_token(quote):
+        data = [g.user['id'], [dict(item) for item in quote['items']],
+                [dict(coupon) for coupon in quote['coupons']], quote['total']]
+        key = app.secret_key
+        return hmac.digest(key.encode() if isinstance(key, str) else key,
+                           json.dumps(data).encode(), 'sha256').hex()
+
     def valid_quantity(value):
         if not value.isascii() or not value.isdigit() or len(value) > 2:
             abort(400, 'Enter a quantity from 1 to 99.')
@@ -21,7 +30,8 @@ def register_shop(app, get_db):
         user_id = g.user['id']
         db = get_db()
         wallet = db.execute('SELECT balance FROM wallets WHERE user_id = ?', (user_id,)).fetchone()
-        return render_template('cart.html', **cart_data(db, user_id),
+        quote = cart_data(db, user_id)
+        return render_template('cart.html', **quote, review=None if quote['error'] else review_token(quote),
                                balance=wallet['balance'] if wallet else 500)
 
     @app.post('/cart/add/<int:product_id>')
@@ -31,7 +41,7 @@ def register_shop(app, get_db):
             abort(404)
         quantity = valid_quantity(request.form.get('quantity', '1'))
         db = get_db()
-        if not db.execute('SELECT 1 FROM products WHERE id = ?', (product_id,)).fetchone():
+        if not db.execute('SELECT 1 FROM products WHERE is_active=1 AND id = ?', (product_id,)).fetchone():
             db.rollback()
             abort(404)
         current = db.execute('SELECT quantity FROM cart_items WHERE user_id = ? AND product_id = ?',
@@ -55,8 +65,11 @@ def register_shop(app, get_db):
             db.execute('DELETE FROM cart_items WHERE user_id = ? AND product_id = ?', (g.user['id'], product_id))
         elif request.form.get('action') == 'update':
             quantity = valid_quantity(request.form.get('quantity', ''))
-            db.execute('UPDATE cart_items SET quantity = ? WHERE user_id = ? AND product_id = ?',
-                       (quantity, g.user['id'], product_id))
+            changed = db.execute('UPDATE cart_items SET quantity = ? WHERE user_id = ? AND product_id = ? '
+                                 'AND product_id IN (SELECT id FROM products WHERE is_active=1)',
+                                 (quantity, g.user['id'], product_id))
+            if not changed.rowcount:
+                abort(404)
         else:
             abort(400)
         db.commit()
@@ -107,6 +120,12 @@ def register_shop(app, get_db):
         if not items:
             db.rollback()
             abort(400, 'Your cart is empty.')
+        supplied = request.form.get('review', '')
+        # Older clients omit the token. Edited records always require a fresh review.
+        if supplied or any(row['revision'] > 1 for row in items + quote['coupons']):
+            if not supplied.isascii() or not hmac.compare_digest(supplied, review_token(quote)):
+                db.rollback()
+                return render_template('review.html'), 409
         db.execute('INSERT OR IGNORE INTO wallets (user_id, balance) VALUES (?, 500)', (user_id,))
         balance = db.execute('SELECT balance FROM wallets WHERE user_id = ?', (user_id,)).fetchone()['balance']
         if total > balance:
