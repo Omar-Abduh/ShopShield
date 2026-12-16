@@ -1,23 +1,12 @@
 import sqlite3
 from access import login_required
 from events import record
+from pricing import cart_data
 
 from flask import abort, redirect, render_template, request, g, url_for
 
 
-COUPONS = {'WELCOME5': 5, 'THANKS10': 10}
-
-
 def register_shop(app, get_db):
-    def cart_data(db, user_id):
-        items = db.execute('SELECT products.id, products.name, products.price, cart_items.quantity '
-                           'FROM cart_items JOIN products ON products.id = cart_items.product_id '
-                           'WHERE cart_items.user_id = ? ORDER BY products.name', (user_id,)).fetchall()
-        coupons = db.execute('SELECT code FROM cart_coupons WHERE user_id = ? ORDER BY code', (user_id,)).fetchall()
-        subtotal = sum(item['price'] * item['quantity'] for item in items)
-        discount = sum(COUPONS.get(row['code'], 0) for row in coupons)
-        return items, coupons, subtotal, subtotal - (subtotal * discount // 100)
-
     def valid_quantity(value):
         if not value.isascii() or not value.isdigit() or len(value) > 2:
             abort(400, 'Enter a quantity from 1 to 99.')
@@ -31,9 +20,8 @@ def register_shop(app, get_db):
     def cart():
         user_id = g.user['id']
         db = get_db()
-        items, coupons, subtotal, total = cart_data(db, user_id)
         wallet = db.execute('SELECT balance FROM wallets WHERE user_id = ?', (user_id,)).fetchone()
-        return render_template('cart.html', items=items, coupons=coupons, subtotal=subtotal, total=total,
+        return render_template('cart.html', **cart_data(db, user_id),
                                balance=wallet['balance'] if wallet else 500)
 
     @app.post('/cart/add/<int:product_id>')
@@ -77,15 +65,29 @@ def register_shop(app, get_db):
     @app.post('/cart/coupon')
     @login_required
     def apply_coupon():
-        code = request.form.get('code', '').strip().upper()
-        if code not in COUPONS:
-            abort(400, 'Coupon is not valid.')
         db = get_db()
+        user_id = g.user['id']
+        if request.form.get('action') == 'remove':
+            removed = db.execute('DELETE FROM cart_coupons WHERE user_id=? AND rowid=?',
+                                 (user_id, request.form.get('coupon_id')))
+            if not removed.rowcount:
+                db.rollback()
+                abort(400, 'Coupon not found in this cart.')
+            db.commit()
+            return redirect(url_for('cart'))
+        code = request.form.get('code', '').strip().upper()
+        if not code or len(code) > 30:
+            db.rollback()
+            abort(400, 'Coupon is not valid.')
         if not db.execute('SELECT 1 FROM cart_items WHERE user_id = ?', (g.user['id'],)).fetchone():
             db.rollback()
             abort(400, 'Add an item before applying a coupon.')
         try:
-            db.execute('INSERT INTO cart_coupons (user_id, code) VALUES (?, ?)', (g.user['id'], code))
+            db.execute('INSERT INTO cart_coupons (user_id, code) VALUES (?, ?)', (user_id, code))
+            error = cart_data(db, user_id)['error']
+            if error:
+                db.rollback()
+                abort(400, error)
             db.commit()
         except sqlite3.IntegrityError:
             db.rollback()
@@ -97,7 +99,11 @@ def register_shop(app, get_db):
     def checkout():
         user_id = g.user['id']
         db = get_db()
-        items, coupons, subtotal, total = cart_data(db, user_id)
+        quote = cart_data(db, user_id)
+        if quote['error']:
+            db.rollback()
+            abort(400, quote['error'])
+        items, total = quote['items'], quote['total']
         if not items:
             db.rollback()
             abort(400, 'Your cart is empty.')
@@ -109,6 +115,9 @@ def register_shop(app, get_db):
         db.execute('UPDATE wallets SET balance = balance - ? WHERE user_id = ?', (total, user_id))
         cursor = db.execute('INSERT INTO orders (user_id, total) VALUES (?, ?)', (user_id, total))
         order_id = cursor.lastrowid
+        db.executemany('INSERT INTO order_discounts (order_id, code_label, percentage, amount) VALUES (?, ?, ?, ?)',
+                       [(order_id, row['code'], row['percentage'], quote['amounts'][row['code']])
+                        for row in quote['coupons']])
         db.executemany('INSERT INTO order_items (order_id, name, price, quantity) VALUES (?, ?, ?, ?)',
                        [(order_id, item['name'], item['price'], item['quantity']) for item in items])
         db.execute('DELETE FROM cart_items WHERE user_id = ?', (user_id,))
@@ -134,4 +143,6 @@ def register_shop(app, get_db):
         if not order:
             abort(404)
         items = db.execute('SELECT * FROM order_items WHERE order_id = ?', (order_id,)).fetchall()
-        return render_template('order.html', order=order, items=items)
+        discounts = db.execute('SELECT * FROM order_discounts WHERE order_id = ? ORDER BY code_label',
+                               (order_id,)).fetchall()
+        return render_template('order.html', order=order, items=items, discounts=discounts)
