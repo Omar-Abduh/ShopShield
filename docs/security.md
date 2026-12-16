@@ -44,3 +44,9 @@ Track comparison IDs A01–A06 and lab records in the [evidence index](evidence/
 | DB01 | A partial upgrade leaves existing accounts or receipts unusable | Roll back the schema and data together. See `app.init_db`, `migrations.upgrade` and `test_rollback_reopen_and_retry` in [migration tests](../tests/test_migrations.py). Ziad review pending. |
 | DB02 | Demo promotion accepts an ineligible account | The CLI updates only an active, confirmed account. See `promote_admin` and `test_promotion_requires_active_confirmed_account`. Kamel review pending. |
 | DB03 | Restart resets edited rates or changes old receipts | Seed once and preserve historical rows. See `test_fresh_and_repeat` and `test_legacy_rows_survive`. Larry review pending. |
+
+## Access and event review
+
+The shared policy resolves the current role on each request and again under the write lock for protected POSTs. Admin screens are pending in 07. Only the local database operator can read events. No browser endpoint exposes them.
+
+For this course demo, Omar reviews repeated denials after each exercise and shares only redacted counts with Kamel. Group failures by action and five-minute interval. Investigate five or more denials per interval. Anonymous events cannot identify a person. Keep raw events in the private demo database for up to seven days, then remove them during manual cleanup. Automated alerts and deletion are outside this change.

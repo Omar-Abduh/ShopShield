@@ -1,21 +1,14 @@
 import sqlite3
-from functools import wraps
+from access import login_required
+from events import record
 
-from flask import abort, redirect, render_template, request, session, url_for
+from flask import abort, redirect, render_template, request, g, url_for
 
 
 COUPONS = {'WELCOME5': 5, 'THANKS10': 10}
 
 
 def register_shop(app, get_db):
-    def login_required(view):
-        @wraps(view)
-        def wrapped(*args, **kwargs):
-            if not session.get('user_id'):
-                return redirect(url_for('login'))
-            return view(*args, **kwargs)
-        return wrapped
-
     def cart_data(db, user_id):
         items = db.execute('SELECT products.id, products.name, products.price, cart_items.quantity '
                            'FROM cart_items JOIN products ON products.id = cart_items.product_id '
@@ -36,7 +29,7 @@ def register_shop(app, get_db):
     @app.get('/cart')
     @login_required
     def cart():
-        user_id = session['user_id']
+        user_id = g.user['id']
         db = get_db()
         items, coupons, subtotal, total = cart_data(db, user_id)
         wallet = db.execute('SELECT balance FROM wallets WHERE user_id = ?', (user_id,)).fetchone()
@@ -50,18 +43,17 @@ def register_shop(app, get_db):
             abort(404)
         quantity = valid_quantity(request.form.get('quantity', '1'))
         db = get_db()
-        db.execute('BEGIN IMMEDIATE')
         if not db.execute('SELECT 1 FROM products WHERE id = ?', (product_id,)).fetchone():
             db.rollback()
             abort(404)
         current = db.execute('SELECT quantity FROM cart_items WHERE user_id = ? AND product_id = ?',
-                             (session['user_id'], product_id)).fetchone()
+                             (g.user['id'], product_id)).fetchone()
         if current and current['quantity'] + quantity > 99:
             db.rollback()
             abort(400, 'A product cannot exceed 99 items.')
         db.execute('INSERT INTO cart_items (user_id, product_id, quantity) VALUES (?, ?, ?) '
                    'ON CONFLICT(user_id, product_id) DO UPDATE SET quantity = quantity + excluded.quantity',
-                   (session['user_id'], product_id, quantity))
+                   (g.user['id'], product_id, quantity))
         db.commit()
         return redirect(url_for('cart'))
 
@@ -72,11 +64,11 @@ def register_shop(app, get_db):
             abort(404)
         db = get_db()
         if request.form.get('action') == 'remove':
-            db.execute('DELETE FROM cart_items WHERE user_id = ? AND product_id = ?', (session['user_id'], product_id))
+            db.execute('DELETE FROM cart_items WHERE user_id = ? AND product_id = ?', (g.user['id'], product_id))
         elif request.form.get('action') == 'update':
             quantity = valid_quantity(request.form.get('quantity', ''))
             db.execute('UPDATE cart_items SET quantity = ? WHERE user_id = ? AND product_id = ?',
-                       (quantity, session['user_id'], product_id))
+                       (quantity, g.user['id'], product_id))
         else:
             abort(400)
         db.commit()
@@ -89,12 +81,11 @@ def register_shop(app, get_db):
         if code not in COUPONS:
             abort(400, 'Coupon is not valid.')
         db = get_db()
-        db.execute('BEGIN IMMEDIATE')
-        if not db.execute('SELECT 1 FROM cart_items WHERE user_id = ?', (session['user_id'],)).fetchone():
+        if not db.execute('SELECT 1 FROM cart_items WHERE user_id = ?', (g.user['id'],)).fetchone():
             db.rollback()
             abort(400, 'Add an item before applying a coupon.')
         try:
-            db.execute('INSERT INTO cart_coupons (user_id, code) VALUES (?, ?)', (session['user_id'], code))
+            db.execute('INSERT INTO cart_coupons (user_id, code) VALUES (?, ?)', (g.user['id'], code))
             db.commit()
         except sqlite3.IntegrityError:
             db.rollback()
@@ -104,9 +95,8 @@ def register_shop(app, get_db):
     @app.post('/checkout')
     @login_required
     def checkout():
-        user_id = session['user_id']
+        user_id = g.user['id']
         db = get_db()
-        db.execute('BEGIN IMMEDIATE')
         items, coupons, subtotal, total = cart_data(db, user_id)
         if not items:
             db.rollback()
@@ -123,6 +113,7 @@ def register_shop(app, get_db):
                        [(order_id, item['name'], item['price'], item['quantity']) for item in items])
         db.execute('DELETE FROM cart_items WHERE user_id = ?', (user_id,))
         db.execute('DELETE FROM cart_coupons WHERE user_id = ?', (user_id,))
+        record(db, 'checkout', 'success', order_id)
         db.commit()
         return redirect(url_for('order_detail', order_id=order_id))
 
@@ -130,7 +121,7 @@ def register_shop(app, get_db):
     @login_required
     def orders():
         rows = get_db().execute('SELECT id, total FROM orders WHERE user_id = ? ORDER BY id DESC',
-                                (session['user_id'],)).fetchall()
+                                (g.user['id'],)).fetchall()
         return render_template('orders.html', orders=rows)
 
     @app.get('/orders/<int:order_id>')
@@ -139,7 +130,7 @@ def register_shop(app, get_db):
         if order_id > 2**63 - 1:
             abort(404)
         db = get_db()
-        order = db.execute('SELECT * FROM orders WHERE id = ? AND user_id = ?', (order_id, session['user_id'])).fetchone()
+        order = db.execute('SELECT * FROM orders WHERE id = ? AND user_id = ?', (order_id, g.user['id'])).fetchone()
         if not order:
             abort(404)
         items = db.execute('SELECT * FROM order_items WHERE order_id = ?', (order_id,)).fetchall()

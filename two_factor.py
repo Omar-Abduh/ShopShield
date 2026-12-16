@@ -5,7 +5,9 @@ import secrets
 import time
 
 import pyotp
-from flask import flash, redirect, render_template, request, session, url_for
+from access import login_required, resolve_user
+from events import record as log_event
+from flask import g, flash, redirect, render_template, request, session, url_for
 
 
 def register_two_factor(app, get_db, start_authenticated_session):
@@ -16,26 +18,33 @@ def register_two_factor(app, get_db, start_authenticated_session):
         return response
 
     @app.route('/two-factor/setup', methods=['GET', 'POST'])
+    @login_required
     def two_factor_setup():
-        user_id = session.get('user_id')
-        if not user_id:
-            return redirect(url_for('login'))
+        user_id = g.user['id']
         db = get_db()
         record = db.execute('SELECT * FROM two_factor WHERE user_id = ?', (user_id,)).fetchone()
-        if record and record['enabled']:
+        if not record:
+            if request.method == 'GET':
+                db.execute('BEGIN IMMEDIATE')
+                if not resolve_user(db):
+                    db.rollback()
+                    return redirect(url_for('login'))
+            db.execute('INSERT OR IGNORE INTO two_factor (user_id, secret) VALUES (?, ?)', (user_id, pyotp.random_base32()))
+            if request.method == 'GET':
+                db.commit()
+            record = db.execute('SELECT * FROM two_factor WHERE user_id = ?', (user_id,)).fetchone()
+        if record['enabled']:
             flash('Two-factor authentication is already enabled.')
             return redirect(url_for('account'))
-        if not record:
-            db.execute('INSERT INTO two_factor (user_id, secret) VALUES (?, ?)', (user_id, pyotp.random_base32()))
-            db.commit()
-            record = db.execute('SELECT * FROM two_factor WHERE user_id = ?', (user_id,)).fetchone()
         if request.method == 'POST':
             code = request.form.get('code', '')
             if re.fullmatch(r'[0-9]{6}', code) and pyotp.TOTP(record['secret']).verify(code):
                 db.execute('UPDATE two_factor SET enabled = 1, last_counter = ? WHERE user_id = ?', (int(time.time()) // 30, user_id))
+                log_event(db, 'two_factor_setup', 'success', user_id)
                 db.commit()
                 flash('Two-factor authentication is enabled.')
                 return redirect(url_for('account'))
+            log_event(db, 'two_factor_setup', 'denied')
             flash('Incorrect code. Try again.')
         return render_template('two_factor_setup.html', secret=record['secret'])
 
@@ -52,9 +61,11 @@ def register_two_factor(app, get_db, start_authenticated_session):
         db.execute('BEGIN IMMEDIATE')
         record = db.execute('SELECT challenges.user_id, challenges.failures, challenges.expires, two_factor.secret, two_factor.last_counter, two_factor.failures AS user_failures, two_factor.locked_until '
                             'FROM challenges JOIN two_factor ON two_factor.user_id = challenges.user_id '
+                            'JOIN users ON users.id=challenges.user_id AND users.is_active=1 '
                             'WHERE challenges.token_hash = ? AND two_factor.enabled = 1', (digest,)).fetchone()
         if not record or record['expires'] <= now or record['failures'] >= 5:
             db.execute('DELETE FROM challenges WHERE token_hash = ?', (digest,))
+            log_event(db, 'two_factor_verify', 'denied')
             db.commit()
             session.clear()
             flash('Verification expired. Please log in again.')

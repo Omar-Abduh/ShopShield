@@ -9,6 +9,8 @@ from pathlib import Path
 
 import click
 from flask import Flask, abort, current_app, flash, g, redirect, render_template, request, session, url_for
+from access import login_required, resolve_user
+from events import ACTIONS, record as log_event
 from migrations import upgrade
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -55,20 +57,20 @@ def create_app(config=None):
 
     @app.before_request
     def validate_login_session():
-        user_id = session.get('user_id')
-        if user_id:
-            token = session.get('auth_token', '')
-            if not isinstance(token, str) or not token:
-                session.clear()
-                return
-            digest = hashlib.sha256(token.encode()).hexdigest()
-            active = get_db().execute('SELECT 1 FROM auth_sessions JOIN email_verifications '
-                                      'ON auth_sessions.user_id = email_verifications.user_id '
-                                      'WHERE auth_sessions.token_hash = ? AND auth_sessions.user_id = ? '
-                                      'AND auth_sessions.expires_at > ? AND email_verifications.confirmed = 1',
-                                      (digest, user_id, int(time.time()))).fetchone()
-            if not active:
-                session.clear()
+        g.user = resolve_user(get_db()) if session.get('user_id') else None
+        if session.get('user_id') and not g.user:
+            session.clear()
+
+    @app.after_request
+    def audit_denials(response):
+        if g.get('access_denied') or response.status_code in (400, 403, 429) or (
+                response.status_code == 404 and request.endpoint == 'order_detail'):
+            db = get_db()
+            db.rollback()
+            with db:
+                action = request.endpoint if request.endpoint in ACTIONS else 'access'
+                log_event(db, action, 'denied')
+        return response
 
     @app.before_request
     def protect_forms():
@@ -167,7 +169,7 @@ def create_app(config=None):
                 flash('Too many attempts. Please try again later.')
                 return render_template('login.html'), 429
             user = db.execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
-            if user and len(password) <= 128 and check_password_hash(user['password_hash'], password):
+            if user and user['is_active'] and len(password) <= 128 and check_password_hash(user['password_hash'], password):
                 verification = db.execute('SELECT confirmed, expires_at FROM email_verifications WHERE user_id = ?', (user['id'],)).fetchone()
                 if not verification or not verification['confirmed']:
                     if not verification or verification['expires_at'] <= now:
@@ -196,6 +198,7 @@ def create_app(config=None):
                 return redirect(url_for('account'))
             db.execute('INSERT INTO login_attempts (address, failures, window_start) VALUES (?, 1, ?) '
                        'ON CONFLICT(address) DO UPDATE SET failures = failures + 1', (address, now))
+            log_event(db, 'login', 'denied')
             db.commit()
             flash('Incorrect email or password.')
         return render_template('login.html')
@@ -206,24 +209,26 @@ def create_app(config=None):
         if token:
             db = get_db()
             db.execute('DELETE FROM auth_sessions WHERE token_hash = ?', (hashlib.sha256(token.encode()).hexdigest(),))
+            log_event(db, 'logout', 'success')
             db.commit()
         session.clear()
         return redirect(url_for('index'))
 
     @app.get('/account')
+    @login_required
     def account():
-        user_id = session.get('user_id')
-        user = get_db().execute('SELECT id, email FROM users WHERE id = ?', (user_id,)).fetchone() if user_id else None
-        if user is None:
-            if not session.get('two_factor_challenge'):
-                session.clear()
-            return redirect(url_for('login'))
-        return render_template('account.html', user=user)
+        return render_template('account.html', user=g.user)
 
     return app
 
 
 def start_authenticated_session(db, user_id):
+    if not db.in_transaction:
+        db.execute('BEGIN IMMEDIATE')
+    if not db.execute('SELECT 1 FROM users JOIN email_verifications ON users.id=email_verifications.user_id '
+                      'WHERE users.id=? AND is_active=1 AND confirmed=1', (user_id,)).fetchone():
+        db.rollback()
+        abort(403)
     token = secrets.token_urlsafe(32)
     digest = hashlib.sha256(token.encode()).hexdigest()
     now = int(time.time())
@@ -231,6 +236,7 @@ def start_authenticated_session(db, user_id):
     expires_at = now + int(current_app.permanent_session_lifetime.total_seconds())
     db.execute('INSERT INTO auth_sessions (token_hash, user_id, expires_at, created_at, last_verified_at) '
                'VALUES (?, ?, ?, ?, ?)', (digest, user_id, expires_at, now, now))
+    log_event(db, 'login', 'success', user_id)
     db.commit()
     session.clear()
     session['user_id'] = user_id
