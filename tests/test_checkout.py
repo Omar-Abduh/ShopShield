@@ -3,7 +3,7 @@ import tempfile
 import unittest
 
 from support_email import confirm_demo_email
-
+from support_checkout import review_token
 from app import create_app, get_db, init_db
 
 
@@ -28,6 +28,8 @@ class CheckoutTests(unittest.TestCase):
             return session['csrf_token']
 
     def post(self, path, **data):
+        if path == '/checkout' and 'review' not in data:
+            data['review'] = review_token(self.client)
         return self.client.post(path, data={'csrf_token': self.token(), **data})
 
     def test_price_is_from_database_and_checkout_cannot_be_replayed(self):
@@ -89,8 +91,9 @@ class CheckoutTests(unittest.TestCase):
         def submit():
             client = self.app.test_client()
             client.set_cookie('session', cookie)
+            review = review_token(client)
             barrier.wait(timeout=5)
-            return client.post('/checkout', data={'csrf_token': token}).status_code
+            return client.post('/checkout', data={'csrf_token': token, 'review': review}).status_code
 
         with ThreadPoolExecutor(max_workers=2) as executor:
             results = list(executor.map(lambda _: submit(), range(2)))
@@ -153,3 +156,62 @@ class CheckoutTests(unittest.TestCase):
             init_db()
             self.assertIsNotNone(db.execute('SELECT id FROM users WHERE email = ?', ('buyer@example.com',)).fetchone())
             self.assertIsNotNone(db.execute('SELECT id FROM products WHERE id = 1').fetchone())
+
+    def test_retry_returns_same_receipt_after_identical_cart_rebuilt(self):
+        self.post('/cart/add/1')
+        token = review_token(self.client)
+        first = self.post('/checkout', review=token)
+        self.assertEqual(first.status_code, 302)
+        self.post('/cart/add/1')
+        self.assertEqual(self.post('/checkout', review=token).location, first.location)
+        self.assertIn(b'Total: EGP 75', self.client.get('/cart').data)
+        with self.app.app_context():
+            db = get_db()
+            self.assertEqual(db.execute('SELECT COUNT(checkout_id) FROM orders').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT balance FROM wallets').fetchone()[0], 425)
+
+    def test_review_required_and_stale_price_shows_new_cart(self):
+        self.post('/cart/add/1')
+        token = review_token(self.client)
+        self.assertEqual(self.post('/checkout', review='').status_code, 409)
+        self.assertEqual(self.post('/checkout', review=token + 'x').status_code, 409)
+        with self.app.app_context():
+            db = get_db()
+            db.execute('UPDATE products SET price=88 WHERE id=1')
+            db.commit()
+        stale = self.post('/checkout', review=token)
+        self.assertEqual(stale.status_code, 409)
+        self.assertIn(b'Total: EGP 88', stale.data)
+        self.assertEqual(self.post('/checkout').status_code, 302)
+
+    def test_interrupted_order_rolls_back_every_table(self):
+        self.post('/account/newsletter')
+        self.post('/cart/add/1')
+        with self.app.app_context():
+            code = get_db().execute('SELECT code FROM reward_grants').fetchone()[0]
+        self.post('/cart/coupon', code=code)
+        def snapshot():
+            with self.app.app_context():
+                return [list(map(tuple, get_db().execute('SELECT * FROM ' + table))) for table in
+                        ('orders', 'order_items', 'order_discounts', 'wallets', 'cart_items', 'cart_coupons', 'reward_grants')]
+        with self.app.app_context():
+            db = get_db()
+            db.execute("CREATE TRIGGER stop BEFORE DELETE ON cart_items BEGIN SELECT RAISE(ABORT,'stop'); END")
+            db.commit()
+        before = snapshot()
+        self.assertEqual(self.post('/checkout').status_code, 503)
+        self.assertEqual(snapshot(), before)
+
+    def test_disable_after_review_leaves_cart_and_credit_untouched(self):
+        self.post('/cart/add/1')
+        review = review_token(self.client)
+        with self.app.app_context():
+            db = get_db()
+            db.execute('UPDATE users SET is_active=0 WHERE id=1')
+            db.commit()
+        self.assertEqual(self.post('/checkout', review=review).status_code, 400)
+        with self.app.app_context():
+            db = get_db()
+            self.assertEqual(db.execute('SELECT quantity FROM cart_items').fetchone()[0], 1)
+            self.assertFalse(db.execute('SELECT * FROM orders').fetchall())
+            self.assertFalse(db.execute('SELECT * FROM wallets').fetchall())

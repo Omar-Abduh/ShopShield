@@ -1,19 +1,20 @@
 import hmac
 import json
+import secrets
 import sqlite3
 from access import login_required
 from events import record
 from pricing import cart_data
 
-from flask import abort, redirect, render_template, request, g, url_for
+from flask import abort, flash, redirect, render_template, request, g, url_for
 
 
 def register_shop(app, get_db):
-    def review_token(quote):
-        data = [g.user['id'], [dict(item) for item in quote['items']],
+    def review_token(quote, nonce):
+        data = [nonce, g.user['id'], [dict(item) for item in quote['items']],
                 [dict(coupon) for coupon in quote['coupons']], quote['total']]
         key = app.secret_key
-        return hmac.digest(key.encode() if isinstance(key, str) else key,
+        return nonce + hmac.digest(key.encode() if isinstance(key, str) else key,
                            json.dumps(data).encode(), 'sha256').hex()
 
     def valid_quantity(value):
@@ -27,11 +28,14 @@ def register_shop(app, get_db):
     @app.get('/cart')
     @login_required
     def cart():
+        return render_cart()
+
+    def render_cart():
         user_id = g.user['id']
         db = get_db()
         wallet = db.execute('SELECT balance FROM wallets WHERE user_id = ?', (user_id,)).fetchone()
         quote = cart_data(db, user_id)
-        return render_template('cart.html', **quote, review=None if quote['error'] else review_token(quote),
+        return render_template('cart.html', **quote, review=None if quote['error'] else review_token(quote, secrets.token_hex(16)),
                                balance=wallet['balance'] if wallet else 500)
 
     @app.post('/cart/add/<int:product_id>')
@@ -110,8 +114,19 @@ def register_shop(app, get_db):
     @app.post('/checkout')
     @login_required
     def checkout():
-        user_id = g.user['id']
         db = get_db()
+        try:
+            return purchase(db, g.user['id'])
+        except sqlite3.DatabaseError:
+            db.rollback()
+            abort(503, 'Checkout failed. Please review your cart and try again.')
+
+    def purchase(db, user_id):
+        supplied = request.form.get('review', '')
+        previous = db.execute('SELECT id FROM orders WHERE user_id=? AND checkout_id=?',
+                              (user_id, supplied)).fetchone()
+        if previous:
+            return redirect(url_for('order_detail', order_id=previous['id']))
         quote = cart_data(db, user_id)
         if quote['error']:
             db.rollback()
@@ -120,19 +135,17 @@ def register_shop(app, get_db):
         if not items:
             db.rollback()
             abort(400, 'Your cart is empty.')
-        supplied = request.form.get('review', '')
-        # Older clients omit the token. Edited records always require a fresh review.
-        if supplied or any(row['revision'] > 1 for row in items + quote['coupons']):
-            if not supplied.isascii() or not hmac.compare_digest(supplied, review_token(quote)):
-                db.rollback()
-                return render_template('review.html'), 409
-        db.execute('INSERT OR IGNORE INTO wallets (user_id, balance) VALUES (?, 500)', (user_id,))
-        balance = db.execute('SELECT balance FROM wallets WHERE user_id = ?', (user_id,)).fetchone()['balance']
-        if total > balance:
+        if not supplied.isascii() or not hmac.compare_digest(supplied, review_token(quote, supplied[:32])):
             db.rollback()
+            flash('Your cart needs review. Check the current total before paying. No payment was taken.')
+            return render_cart(), 409
+        db.execute('INSERT OR IGNORE INTO wallets (user_id, balance) VALUES (?, 500)', (user_id,))
+        debit = db.execute('UPDATE wallets SET balance = balance - ? WHERE user_id = ? AND balance >= ?',
+                           (total, user_id, total))
+        if debit.rowcount != 1:
             abort(400, 'Not enough demo store credit.')
-        db.execute('UPDATE wallets SET balance = balance - ? WHERE user_id = ?', (total, user_id))
-        cursor = db.execute('INSERT INTO orders (user_id, total) VALUES (?, ?)', (user_id, total))
+        cursor = db.execute('INSERT INTO orders (user_id, total, checkout_id) VALUES (?, ?, ?)',
+                            (user_id, total, supplied))
         order_id = cursor.lastrowid
         for coupon in quote['coupons']:
             code = coupon['code']

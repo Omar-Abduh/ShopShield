@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from support_checkout import review_token
 from app import create_app, get_db, init_db
 from support_email import confirm_demo_email
 
@@ -23,6 +24,8 @@ class PricingTests(unittest.TestCase):
         self.client.get('/cart')
 
     def post(self, path, **data):
+        if path == '/checkout' and 'review' not in data:
+            data['review'] = review_token(self.client)
         with self.client.session_transaction() as session:
             data['csrf_token'] = session['csrf_token']
         return self.client.post(path, data=data)

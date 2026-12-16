@@ -1,4 +1,5 @@
 from test_access import AccessFixture
+from support_checkout import review_token
 from app import get_db
 
 
@@ -7,6 +8,7 @@ class EventTests(AccessFixture):
         form = {'csrf_token': 'csrf-fixture', 'password': 'secret-fixture'}
         self.assertEqual(self.a.post('/checkout', data=form).status_code, 400)
         self.a.post('/cart/add/1', data=form)
+        form['review'] = review_token(self.a)
         self.assertEqual(self.a.post('/checkout', data=form).status_code, 302)
         with self.app.app_context():
             rows = get_db().execute("SELECT * FROM security_events WHERE action='checkout' ORDER BY id").fetchall()

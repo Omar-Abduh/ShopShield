@@ -1,11 +1,14 @@
 from concurrent.futures import ThreadPoolExecutor
 
+from support_checkout import review_token
 from app import get_db
 from test_access import AccessFixture
 
 
 class NewsletterTests(AccessFixture):
     def post(self, client, path='/account/newsletter', **data):
+        if path == '/checkout':
+            data['review'] = review_token(client)
         return client.post(path, data={'csrf_token': 'csrf-fixture', **data})
 
     def rows(self, sql):

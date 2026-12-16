@@ -1,6 +1,7 @@
 import re
 
 from app import get_db
+from support_checkout import review_token
 from test_access import AccessFixture
 
 
@@ -35,7 +36,7 @@ class AdminTests(AccessFixture):
         self.assertEqual(self.post(create, **fields).status_code, 302)
         self.assertIn(b'Travel mug', self.a.get('/?q=mug').data)
         self.post('/cart/add/4', self.a)
-        receipt = self.post('/checkout', self.a).location
+        receipt = self.post('/checkout', self.a, review=review_token(self.a)).location
         self.post('/cart/add/4', self.a)
         edit = '/admin/products/4/edit'
         fields.update(name='Cup', price=90)
