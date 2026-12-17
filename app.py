@@ -11,7 +11,7 @@ from pathlib import Path
 import click
 from flask import Flask, abort, current_app, flash, g, redirect, render_template, request, session, url_for
 from access import resolve_user
-from events import ACTIONS, record as log_event
+from events import ACTIONS, ENDPOINT_ACTIONS, record as log_event
 from migrations import upgrade
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -75,7 +75,8 @@ def create_app(config=None):
             db = get_db()
             db.rollback()
             with db:
-                action = request.endpoint if request.endpoint in ACTIONS else 'access'
+                mapped = ENDPOINT_ACTIONS.get(request.endpoint, request.endpoint)
+                action = mapped if mapped in ACTIONS else 'access'
                 log_event(db, action, 'denied')
         return response
 

@@ -4,6 +4,7 @@ import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
+from unittest.mock import patch
 
 import pyotp
 from werkzeug.security import generate_password_hash
@@ -125,14 +126,16 @@ class SessionManagementTests(unittest.TestCase):
         self.assertEqual(repeat.status_code, 200)
         self.assertIn(b'No other active sessions were found.', repeat.data)
 
-        # Event recorded with count and no hashes/secrets
+        # Event recorded with affected_count and no hashes/secrets
         with self.app.app_context():
             db = get_db()
             events = db.execute("SELECT * FROM security_events WHERE action='sessions_revoke_others' ORDER BY id").fetchall()
             self.assertEqual(len(events), 2)
             self.assertEqual(events[0]['outcome'], 'success')
             self.assertEqual(events[0]['target_id'], 1)
-            self.assertEqual(events[1]['target_id'], 0)
+            self.assertEqual(events[0]['affected_count'], 1)
+            self.assertEqual(events[1]['target_id'], 1)
+            self.assertEqual(events[1]['affected_count'], 0)
             hashes = [r[0] for r in db.execute('SELECT token_hash FROM auth_sessions').fetchall()]
             for h in hashes:
                 self.assertNotIn(h, str([dict(e) for e in events]))
@@ -209,3 +212,91 @@ class SessionManagementTests(unittest.TestCase):
         self.assertEqual(self.a1.get('/account').status_code, 200)
         self.assertEqual(self.a2.get('/account').status_code, 302)
         self.assertEqual(a3.get('/account').status_code, 302)
+
+    def test_ss01_expired_cutoff_and_mixed_sessions_with_controlled_clock(self):
+        fixed_now = int(time.time())
+        with self.app.app_context():
+            db = get_db()
+            # Remove A2 so only A1 + controlled expired/cutoff sessions exist for Alice
+            db.execute('DELETE FROM auth_sessions WHERE user_id=1 AND created_at IS NOT NULL '
+                       'AND rowid=(SELECT MAX(rowid) FROM auth_sessions WHERE user_id=1)')
+            db.execute('INSERT INTO auth_sessions (token_hash, user_id, expires_at, created_at, last_verified_at) '
+                       'VALUES (?, 1, ?, ?, ?)', ('expired-a2', fixed_now - 1, fixed_now - 100, fixed_now - 100))
+            db.execute('INSERT INTO auth_sessions (token_hash, user_id, expires_at, created_at, last_verified_at) '
+                       'VALUES (?, 1, ?, ?, ?)', ('cutoff-a2', fixed_now, fixed_now - 100, fixed_now - 100))
+            db.commit()
+
+        with patch('sessions.time.time', return_value=fixed_now):
+            res = self.a1.post('/account/sessions/revoke-others',
+                               data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes'},
+                               follow_redirects=True)
+        self.assertEqual(res.status_code, 200)
+        self.assertIn(b'No other active sessions were found.', res.data)
+        self.assertEqual(self.a1.get('/account').status_code, 200)
+        self.assertEqual(self.b1.get('/account').status_code, 200)
+        with self.app.app_context():
+            ev = get_db().execute("SELECT affected_count FROM security_events WHERE action='sessions_revoke_others' ORDER BY id DESC LIMIT 1").fetchone()
+            self.assertEqual(ev['affected_count'], 0)
+
+        # Now add 2 active others + 1 expired and verify exact count = 2
+        with self.app.app_context():
+            db = get_db()
+            db.execute('INSERT INTO auth_sessions (token_hash, user_id, expires_at, created_at, last_verified_at) '
+                       'VALUES (?, 1, ?, ?, ?)', ('active-1', fixed_now + 500, fixed_now - 10, fixed_now - 10))
+            db.execute('INSERT INTO auth_sessions (token_hash, user_id, expires_at, created_at, last_verified_at) '
+                       'VALUES (?, 1, ?, ?, ?)', ('active-2', fixed_now + 500, fixed_now - 10, fixed_now - 10))
+            db.commit()
+        with patch('sessions.time.time', return_value=fixed_now):
+            res2 = self.a1.post('/account/sessions/revoke-others',
+                                data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes'},
+                                follow_redirects=True)
+        self.assertIn(b'Signed out 2 other sessions.', res2.data)
+        with self.app.app_context():
+            ev2 = get_db().execute("SELECT affected_count FROM security_events WHERE action='sessions_revoke_others' ORDER BY id DESC LIMIT 1").fetchone()
+            self.assertEqual(ev2['affected_count'], 2)
+
+    def test_ss02_single_denial_event_per_failure_path(self):
+        now = int(time.time())
+        with self.app.app_context():
+            db = get_db()
+            db.execute('UPDATE auth_sessions SET last_verified_at=? WHERE user_id=1', (now - 1000,))
+            db.commit()
+
+        def count_events():
+            with self.app.app_context():
+                return [dict(r) for r in get_db().execute('SELECT action, outcome, target_id, affected_count FROM security_events ORDER BY id').fetchall()]
+
+        before = len(count_events())
+        # 1. Invalid CSRF
+        self.assertEqual(self.a1.post('/account/sessions/revoke-others', data={'csrf_token': 'bad', 'confirm': 'yes'}).status_code, 400)
+        # 2. Missing confirmation
+        self.assertEqual(self.a1.post('/account/sessions/revoke-others', data={'csrf_token': self._csrf(self.a1)}).status_code, 400)
+        # 3. Wrong password when stale
+        self.assertEqual(self.a1.post('/account/sessions/revoke-others', data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes', 'password': 'wrong'}).status_code, 400)
+
+        events = count_events()[before:]
+        self.assertEqual(len(events), 3)
+        for ev in events:
+            self.assertEqual(ev['action'], 'sessions_revoke_others')
+            self.assertEqual(ev['outcome'], 'denied')
+            self.assertIsNone(ev['affected_count'])
+
+        # 4. Wrong MFA when stale + 5. Rate limit 429
+        secret = pyotp.random_base32()
+        with self.app.app_context():
+            db = get_db()
+            db.execute('INSERT INTO two_factor(user_id, secret, enabled, last_counter) VALUES (1, ?, 1, -1)', (secret,))
+            db.commit()
+        self.assertEqual(self.a1.post('/account/sessions/revoke-others',
+                                      data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes', 'password': self.password, 'code': '000000'}).status_code, 400)
+        with self.app.app_context():
+            db = get_db()
+            db.execute('UPDATE two_factor SET locked_until=? WHERE user_id=1', (now + 300,))
+            db.commit()
+        self.assertEqual(self.a1.post('/account/sessions/revoke-others',
+                                      data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes', 'password': self.password, 'code': '000000'}).status_code, 429)
+        events2 = count_events()[before + 3:]
+        self.assertEqual(len(events2), 2)
+        for ev in events2:
+            self.assertEqual(ev['action'], 'sessions_revoke_others')
+            self.assertEqual(ev['outcome'], 'denied')

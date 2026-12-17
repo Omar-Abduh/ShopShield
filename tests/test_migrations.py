@@ -77,7 +77,21 @@ class MigrationTests(unittest.TestCase):
             other.execute("INSERT INTO users VALUES (8,'other@example.com','hash')")
         other.close()
         init_db()
-        self.assertEqual(self.db.execute('PRAGMA user_version').fetchone()[0], 1)
+        self.assertEqual(self.db.execute('PRAGMA user_version').fetchone()[0], 2)
+
+    def test_v1_to_v2_upgrade_preserves_legacy_events_and_rolls_back(self):
+        self.legacy()
+        init_db()
+        # Simulate a v1 database before v2 migration
+        self.db.execute('INSERT INTO security_events (occurred_at, actor_id, action, target_id, outcome, correlation_id) '
+                        "VALUES (1000, 7, 'sessions_revoke_others', 2, 'success', 'legacy-corr')")
+        self.db.execute('PRAGMA user_version = 1')
+        self.db.commit()
+        init_db()
+        self.assertEqual(self.db.execute('PRAGMA user_version').fetchone()[0], 2)
+        row = self.db.execute('SELECT target_id, affected_count FROM security_events WHERE correlation_id=?', ('legacy-corr',)).fetchone()
+        self.assertEqual(row['target_id'], 2)
+        self.assertIsNone(row['affected_count'])
 
     def test_promotion_requires_active_confirmed_account(self):
         self.legacy()

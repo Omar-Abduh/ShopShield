@@ -1,6 +1,7 @@
 from test_access import AccessFixture
 from support_checkout import review_token
 from app import get_db
+from events import record
 
 
 class EventTests(AccessFixture):
@@ -15,4 +16,13 @@ class EventTests(AccessFixture):
             self.assertEqual([r['outcome'] for r in rows], ['denied', 'success'])
             self.assertEqual(len({r['correlation_id'] for r in rows}), 2)
             self.assertEqual(rows[1]['actor_id'], 1)
+            self.assertIsNone(rows[1]['affected_count'])
             self.assertNotIn('fixture', str([dict(r) for r in rows]))
+
+    def test_affected_count_validation(self):
+        with self.app.app_context():
+            db = get_db()
+            with self.assertRaises(ValueError):
+                record(db, 'sessions_revoke_others', 'success', affected_count=-1)
+            with self.assertRaises(ValueError):
+                record(db, 'sessions_revoke_others', 'success', affected_count='1')

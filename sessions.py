@@ -64,7 +64,6 @@ def _verify_reauth(db, user_id, now):
             'ON CONFLICT(address) DO UPDATE SET failures = failures + 1',
             (address, now),
         )
-        record(db, 'sessions_revoke_others', 'denied', user_id)
         db.commit()
         return 'Incorrect password.', 400
 
@@ -90,7 +89,6 @@ def _verify_reauth(db, user_id, now):
                 'UPDATE two_factor SET failures = ?, locked_until = ? WHERE user_id = ?',
                 (failures, now + 300 if failures >= 5 else 0, user_id),
             )
-            record(db, 'sessions_revoke_others', 'denied', user_id)
             db.commit()
             return 'Incorrect or already used authenticator code.', 400
         db.execute(
@@ -145,10 +143,10 @@ def register_sessions(app, get_db):
             )
 
         deleted = db.execute(
-            'DELETE FROM auth_sessions WHERE user_id = ? AND token_hash <> ?',
-            (uid, digest),
+            'DELETE FROM auth_sessions WHERE user_id = ? AND token_hash <> ? AND expires_at > ?',
+            (uid, digest, now),
         ).rowcount
-        record(db, 'sessions_revoke_others', 'success', deleted)
+        record(db, 'sessions_revoke_others', 'success', target_id=uid, affected_count=deleted)
         db.commit()
         if deleted == 0:
             flash('No other active sessions were found.')
