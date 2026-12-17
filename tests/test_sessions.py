@@ -165,33 +165,41 @@ class SessionManagementTests(unittest.TestCase):
                                       data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes', 'password': 'wrong'}).status_code, 400)
         self.assertEqual(self.a2.get('/account').status_code, 200)
 
-        # Enable TOTP for Alice
+        # Enable TOTP for Alice and freeze clock for deterministic MFA checks
+        fixed_now = now + 30
         secret = pyotp.random_base32()
         with self.app.app_context():
             db = get_db()
             db.execute('INSERT INTO two_factor(user_id, secret, enabled, last_counter) VALUES (1, ?, 1, -1)', (secret,))
             db.commit()
 
-        # Correct password but missing/wrong MFA -> 400
-        self.assertEqual(self.a1.post('/account/sessions/revoke-others',
-                                      data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes',
-                                            'password': self.password, 'code': '000000'}).status_code, 400)
-        self.assertEqual(self.a2.get('/account').status_code, 200)
+        valid_code = pyotp.TOTP(secret).at(fixed_now)
+        invalid_code = f'{(int(valid_code) + 1) % 1000000:06d}'
+        self.assertNotEqual(invalid_code, valid_code)
 
-        # Correct password and valid MFA -> succeeds and refreshes last_verified_at
-        valid_code = pyotp.TOTP(secret).at(int(time.time()))
-        ok = self.a1.post('/account/sessions/revoke-others',
-                          data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes',
-                                'password': self.password, 'code': valid_code},
-                          follow_redirects=True)
-        self.assertEqual(ok.status_code, 200)
-        self.assertIn(b'Signed out 1 other session.', ok.data)
-        self.assertEqual(self.a2.get('/account').status_code, 302)
+        with patch('sessions.time.time', return_value=fixed_now):
+            # Correct password but deterministic invalid MFA -> 400; A2 & last_verified_at preserved
+            self.assertEqual(self.a1.post('/account/sessions/revoke-others',
+                                          data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes',
+                                                'password': self.password, 'code': invalid_code}).status_code, 400)
+            self.assertEqual(self.a2.get('/account').status_code, 200)
+            with self.app.app_context():
+                lv = get_db().execute('SELECT last_verified_at FROM auth_sessions WHERE user_id=1').fetchone()['last_verified_at']
+                self.assertEqual(lv, now - 1000)
 
-        with self.app.app_context():
-            db = get_db()
-            refreshed = db.execute('SELECT last_verified_at FROM auth_sessions WHERE user_id=1').fetchone()[0]
-            self.assertGreaterEqual(refreshed, now)
+            # Correct password and valid fresh MFA -> succeeds and refreshes last_verified_at
+            ok = self.a1.post('/account/sessions/revoke-others',
+                              data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes',
+                                    'password': self.password, 'code': valid_code},
+                              follow_redirects=True)
+            self.assertEqual(ok.status_code, 200)
+            self.assertIn(b'Signed out 1 other session.', ok.data)
+            self.assertEqual(self.a2.get('/account').status_code, 302)
+
+            with self.app.app_context():
+                db = get_db()
+                refreshed = db.execute('SELECT last_verified_at FROM auth_sessions WHERE user_id=1').fetchone()[0]
+                self.assertEqual(refreshed, fixed_now)
 
     def test_concurrent_revocation_is_safe(self):
         a3 = self._login_new_client('alice@example.com')
@@ -262,24 +270,40 @@ class SessionManagementTests(unittest.TestCase):
             db.execute('UPDATE auth_sessions SET last_verified_at=? WHERE user_id=1', (now - 1000,))
             db.commit()
 
-        def count_events():
-            with self.app.app_context():
-                return [dict(r) for r in get_db().execute('SELECT action, outcome, target_id, affected_count FROM security_events ORDER BY id').fetchall()]
+        seen_corr_ids = set()
 
-        before = len(count_events())
+        def high_water():
+            with self.app.app_context():
+                return get_db().execute('SELECT COALESCE(MAX(id), 0) FROM security_events').fetchone()[0]
+
+        def assert_single_denial(prev_id):
+            with self.app.app_context():
+                rows = get_db().execute(
+                    'SELECT id, action, outcome, target_id, affected_count, correlation_id '
+                    'FROM security_events WHERE id > ? ORDER BY id',
+                    (prev_id,),
+                ).fetchall()
+            self.assertEqual(len(rows), 1)
+            row = rows[0]
+            self.assertEqual(row['action'], 'sessions_revoke_others')
+            self.assertEqual(row['outcome'], 'denied')
+            self.assertIsNone(row['affected_count'])
+            self.assertNotIn(row['correlation_id'], seen_corr_ids)
+            seen_corr_ids.add(row['correlation_id'])
+            return row['id']
+
+        hw = high_water()
         # 1. Invalid CSRF
         self.assertEqual(self.a1.post('/account/sessions/revoke-others', data={'csrf_token': 'bad', 'confirm': 'yes'}).status_code, 400)
+        hw = assert_single_denial(hw)
+
         # 2. Missing confirmation
         self.assertEqual(self.a1.post('/account/sessions/revoke-others', data={'csrf_token': self._csrf(self.a1)}).status_code, 400)
+        hw = assert_single_denial(hw)
+
         # 3. Wrong password when stale
         self.assertEqual(self.a1.post('/account/sessions/revoke-others', data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes', 'password': 'wrong'}).status_code, 400)
-
-        events = count_events()[before:]
-        self.assertEqual(len(events), 3)
-        for ev in events:
-            self.assertEqual(ev['action'], 'sessions_revoke_others')
-            self.assertEqual(ev['outcome'], 'denied')
-            self.assertIsNone(ev['affected_count'])
+        hw = assert_single_denial(hw)
 
         # 4. Deterministic wrong MFA when stale + 5. Already-consumed counter replay + 6. Rate limit 429
         fixed_now = now + 100
@@ -295,6 +319,8 @@ class SessionManagementTests(unittest.TestCase):
             self.assertEqual(self.a1.post('/account/sessions/revoke-others',
                                           data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes',
                                                 'password': self.password, 'code': invalid_code}).status_code, 400)
+            hw = assert_single_denial(hw)
+
             # Consumed counter replay check (same valid_code at already-used counter)
             with self.app.app_context():
                 db = get_db()
@@ -303,6 +329,8 @@ class SessionManagementTests(unittest.TestCase):
             self.assertEqual(self.a1.post('/account/sessions/revoke-others',
                                           data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes',
                                                 'password': self.password, 'code': valid_code}).status_code, 400)
+            hw = assert_single_denial(hw)
+
             with self.app.app_context():
                 db = get_db()
                 tf_row = db.execute('SELECT failures FROM two_factor WHERE user_id=1').fetchone()
@@ -314,9 +342,6 @@ class SessionManagementTests(unittest.TestCase):
             self.assertEqual(self.a1.post('/account/sessions/revoke-others',
                                           data={'csrf_token': self._csrf(self.a1), 'confirm': 'yes',
                                                 'password': self.password, 'code': valid_code}).status_code, 429)
-        events2 = count_events()[before + 3:]
-        self.assertEqual(len(events2), 3)
-        for ev in events2:
-            self.assertEqual(ev['action'], 'sessions_revoke_others')
-            self.assertEqual(ev['outcome'], 'denied')
-            self.assertIsNone(ev['affected_count'])
+            hw = assert_single_denial(hw)
+
+        self.assertEqual(len(seen_corr_ids), 6)
