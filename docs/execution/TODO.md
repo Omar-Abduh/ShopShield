@@ -41,7 +41,7 @@ Status legend:
 |---|---|---|---|---|---|---|---|---|---|---|
 | P01-01 | Verify current repository revision | Kamel/Larry | Omar | START-05 | [x] | Revision `bf99a9d` verified | - | `docs/execution/VERIFICATION.md` | `bf99a9d` | - |
 | P01-02 | Verify original Phase 1 baseline records | Kamel/Larry | Omar | P01-01 | [x] | `9ec1886` 52-test baseline documented in `verification.md` | - | `docs/verification.md` | `7b885ce` | - |
-| P01-03 | Verify latest integrated test count | Kamel/Larry | Omar | START-12 | [x] | 94 tests verified locally on Python 3.12.16 | All 94 tests | `docs/execution/VERIFICATION.md` | `bf99a9d` | - |
+| P01-03 | Verify latest integrated test count | Kamel/Larry | Omar | START-12 | [x] | 94 baseline (`bf99a9d`), 100 initial B01 (`f51934f`), 104 (`d6720c9`), 105 (`9aca67e`) verified | All 105 tests | `docs/execution/VERIFICATION.md` | `9aca67e` | - |
 | P01-04 | Reconcile `docs/verification.md` with actual results | Larry | Omar | P01-03 | [x] | `VERIFICATION.md` reflects current verification | - | `docs/execution/VERIFICATION.md` | - | - |
 | P01-05 | Review all lecture references in Appendix A | Kamel/Larry | Omar | - | [x] | L01–L09 mapped to controls and evidence | - | `docs/evidence/course-coverage.md` | - | - |
 | P01-06 | Review all laboratory references in Appendix A | Kamel/Larry | Omar | - | [x] | Labs 1–9 mapped to controls/simulations | - | `docs/evidence/course-coverage.md` | - | Lab 6 not provided |
@@ -147,10 +147,34 @@ Status legend:
 
 | ID | Description | Owner | Reviewer | Deps | Status | Acceptance Criteria | Tests | Evidence | Commit | Limitations |
 |---|---|---|---|---|---|---|---|---|---|---|
-| P11-01..04 | Review `auth_sessions` schema, `created_at`/`last_verified_at`, define recent-authentication policy | Yassin | Kamel | P03, P04, P09 | [x] | Policy documented and compatible with `auth_sessions` | - | `docs/execution/DECISIONS.md` | Pending | - |
-| P11-05 | Write failing session-management tests (`tests/test_sessions.py`) | Yassin | Kamel | P11-01..04 | [x] | TDD failing tests for A1/A2/B1, CSRF, confirmation, recent auth | `tests/test_sessions.py` | - | Pending | - |
-| P11-06..14 | Implement `GET /account/sessions` in `sessions.py`, `templates/sessions.html`, `templates/_sessions.html`, account link | Yassin | Kamel | P11-05 | [x] | Shows active unexpired sessions for user, current badge, timestamps, no hashes | `tests/test_sessions.py` | - | Pending | - |
-| P11-15..28 | Implement `POST /account/sessions/revoke-others` with CSRF, confirmation, recent-auth (password + enrolled MFA reconfirmation), single transaction, event logging, mobile/keyboard UI | Yassin | Kamel | P11-06..14 | [x] | Revokes other sessions only, preserves A1 & B1, logs count only | `tests/test_sessions.py` | - | Pending | - |
+| P11-01 | Review existing `auth_sessions` schema | Yassin | Kamel | P03, P04, P09 | [x] | `token_hash`, `user_id`, `expires_at`, `created_at`, `last_verified_at` reviewed | - | `migrations.py` | `b2df226` | - |
+| P11-02 | Verify `created_at` compatibility | Yassin | Kamel | P11-01 | [x] | Legacy NULL `created_at` handled safely | `test_session_listing_excludes_expired_and_other_users_and_hides_hashes` | `docs/evidence/B01/evidence.md` | `b2df226` | - |
+| P11-03 | Verify `last_verified_at` behavior | Yassin | Kamel | P11-01 | [x] | Set on login, refreshed on reauth, unchanged on denial | `test_stale_authentication_requires_password_and_mfa_reconfirmation` | `docs/evidence/B01/evidence.md` | `b2df226` | - |
+| P11-04 | Define recent-authentication policy | Yassin | Kamel | P11-01 | [x] | `RECENT_AUTH_WINDOW = 900` (15 min) documented | - | `docs/execution/DECISIONS.md` | `5a12e91` | - |
+| P11-05 | Write failing session-management tests (`tests/test_sessions.py`) | Yassin | Kamel | P11-01..04 | [x] | TDD failing tests for A1/A2/B1, CSRF, confirmation, recent auth | `tests/test_sessions.py` | `docs/evidence/B01/evidence.md` | `b2df226` | - |
+| P11-06 | Implement session-management GET route | Yassin | Kamel | P11-05 | [x] | `GET /account/sessions` decorated with `@login_required` | `tests/test_sessions.py` | `sessions.py` | `b2df226` | - |
+| P11-07 | Load active sessions belonging to verified user | Yassin | Kamel | P11-06 | [x] | Filtered by `user_id = g.user['id']` | `test_session_listing_excludes_expired_and_other_users_and_hides_hashes` | `sessions.py` | `b2df226` | - |
+| P11-08 | Exclude expired sessions | Yassin | Kamel | P11-06 | [x] | `expires_at > now` applied to listing & delete | `test_ss01_expired_cutoff_and_mixed_sessions_with_controlled_clock` | `sessions.py` | `d6720c9` | - |
+| P11-09 | Identify current session server-side | Yassin | Kamel | P11-06 | [x] | `hmac.compare_digest` against current token digest | `test_session_listing_excludes_expired_and_other_users_and_hides_hashes` | `sessions.py` | `b2df226` | - |
+| P11-10 | Display creation timestamps | Yassin | Kamel | P11-06 | [x] | Formatted UTC timestamp in `sessions.html` | `sessions-list-1440.png` | `templates/sessions.html` | `b2df226` | - |
+| P11-11 | Display expiration timestamps | Yassin | Kamel | P11-06 | [x] | Formatted UTC expiry in `sessions.html` | `sessions-list-1440.png` | `templates/sessions.html` | `b2df226` | - |
+| P11-12 | Display current-session badge | Yassin | Kamel | P11-06 | [x] | `Current session` badge shown on A1 | `sessions-list-1440.png` | `templates/sessions.html` | `b2df226` | - |
+| P11-13 | Display unknown legacy timestamps honestly | Yassin | Kamel | P11-06 | [x] | `Unknown (legacy session)` when `created_at` is NULL | `test_session_listing_excludes_expired_and_other_users_and_hides_hashes` | `sessions.py` | `b2df226` | - |
+| P11-14 | Add account-page navigation link | Yassin | Kamel | P11-06 | [x] | `_sessions.html` links to `/account/sessions` | `test_revoke_others_scenario_and_repeat_and_event_redaction` | `templates/_sessions.html` | `b2df226` | - |
+| P11-15 | Implement revoke-other-sessions POST | Yassin | Kamel | P11-06 | [x] | `POST /account/sessions/revoke-others` implemented | `tests/test_sessions.py` | `sessions.py` | `b2df226` | - |
+| P11-16 | Require valid CSRF | Yassin | Kamel | P11-15 | [x] | `protect_forms` rejects missing/invalid CSRF (400) | `test_csrf_and_confirmation_required` | `app.py` | `b2df226` | - |
+| P11-17 | Require explicit confirmation | Yassin | Kamel | P11-15 | [x] | `confirm == 'yes'` required (400 otherwise) | `test_csrf_and_confirmation_required` | `sessions.py` | `b2df226` | - |
+| P11-18 | Require recent authentication | Yassin | Kamel | P11-15 | [x] | Checks `now - last_verified_at <= 900` | `test_stale_authentication_requires_password_and_mfa_reconfirmation` | `sessions.py` | `b2df226` | - |
+| P11-19 | Support password reconfirmation when stale | Yassin | Kamel | P11-18 | [x] | `check_password_hash` + `login_attempts` throttling | `test_stale_authentication_requires_password_and_mfa_reconfirmation` | `sessions.py` | `b2df226` | - |
+| P11-20 | Support enrolled MFA reconfirmation when stale | Yassin | Kamel | P11-18 | [x] | TOTP code checked when `two_factor.enabled=1` | `test_stale_authentication_requires_password_and_mfa_reconfirmation` | `sessions.py` | `b2df226` | - |
+| P11-21 | Preserve retry limits and OTP replay controls | Yassin | Kamel | P11-19 | [x] | `login_attempts`, `two_factor.locked_until`, `last_counter` preserved | `test_ss02_single_denial_event_per_failure_path` | `sessions.py` | `d6720c9` | - |
+| P11-22 | Perform revocation in one transaction | Yassin | Kamel | P11-15 | [x] | `@login_required` `BEGIN IMMEDIATE` + single `commit()` | `test_concurrent_revocation_is_safe` | `sessions.py` | `b2df226` | - |
+| P11-23 | Preserve current session | Yassin | Kamel | P11-15 | [x] | `AND token_hash <> ?` keeps current session | `test_revoke_others_scenario_and_repeat_and_event_redaction` | `sessions.py` | `b2df226` | - |
+| P11-24 | Preserve other users' sessions | Yassin | Kamel | P11-15 | [x] | `WHERE user_id = ?` isolates B1 | `test_revoke_others_scenario_and_repeat_and_event_redaction` | `sessions.py` | `b2df226` | - |
+| P11-25 | Record revocation event and affected count | Yassin | Kamel | P11-15 | [x] | `affected_count=deleted` & `target_id=uid` stored | `test_revoke_others_scenario_and_repeat_and_event_redaction` | `events.py` | `d6720c9` | - |
+| P11-26 | Exclude raw session IDs and token hashes | Yassin | Kamel | P11-15 | [x] | Verified absent from HTML and `security_events` | `test_session_listing_excludes_expired_and_other_users_and_hides_hashes` | `sessions.py` | `b2df226` | - |
+| P11-27 | Provide success and failure messages | Yassin | Kamel | P11-15 | [x] | Flash messages for 0, 1, N sessions & auth errors | `test_revoke_others_scenario_and_repeat_and_event_redaction` | `sessions.py` | `b2df226` | - |
+| P11-28 | Verify keyboard and mobile usability | Yassin | Kamel | P11-15 | [x] | Playwright 375px/1440px & focus verified | Playwright B01 scripts | `docs/evidence/B01/` | `f68a4b2` | Physical mobile unchecked |
 | P11-29 | Acceptance test: anonymous access | Yassin | Kamel | P11-15..28 | [R] | Anonymous GET->302, POST->302 | `test_access_guards_anonymous_pending_mfa_and_disabled` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
 | P11-30 | Acceptance test: pending MFA access | Yassin | Kamel | P11-15..28 | [R] | Pending MFA GET->302, POST->302 | `test_access_guards_anonymous_pending_mfa_and_disabled` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
 | P11-31 | Acceptance test: disabled account access | Yassin | Kamel | P11-15..28 | [R] | Disabled GET->302, POST->400 | `test_access_guards_anonymous_pending_mfa_and_disabled` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
@@ -200,7 +224,7 @@ Status legend:
 | P12-L01..Lab9 | Document lecture L01–L09 & Lab 1–9 coverage | Larry/Kamel | Omar | P12-01..15 | [x] | All topics mapped with honest status | - | `docs/evidence/course-coverage.md` | Pending | Lab 6 absent |
 | P12-TM | Complete architecture, data-flow, authorization-matrix, and threat-model docs | Kamel | Omar/Ziad | P03, P09 | [x] | `docs/architecture/` populated with Mermaid diagrams, STRIDE, DREAD, boundaries | - | `docs/architecture/` | Pending | - |
 | P12-TOOLS | Record tool/env versions, `pip-audit`, static review, ZAP/browser status | Omar/Larry | Kamel | P10 | [x] | Actual tool outputs recorded; missing tools noted honestly | - | `docs/execution/VERIFICATION.md` | Pending | OWASP ZAP not run |
-| P12-FREEZE | Candidate freeze verification & fictional demo data prep | Omar | Team | P11, P12 | [R] | Candidate SHA, full suite, Docker, restore verified | All 100 tests | `docs/execution/release-checklist.md` | Pending | Awaiting team sign-off |
+| P12-FREEZE | Candidate freeze verification & fictional demo data prep | Omar | Team | P11, P12 | [!] | Candidate SHA frozen only after team/Codex sign-off | All 105 tests | `docs/execution/release-checklist.md` | `9aca67e` | Blocked: awaiting Codex re-review & team sign-off (not frozen) |
 
 ---
 

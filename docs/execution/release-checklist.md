@@ -1,11 +1,11 @@
 # ShopShield Release & Submission Checklist
 
-## Release-Candidate Readiness (Local Verification at `d6720c9`)
+## Release-Candidate Readiness (Local Verification at `9aca67e`)
 - [x] Mandatory features F01–F08 implemented and verified by automated tests.
-- [x] Bonus B01 (Session Management) implemented and verified (`tests/test_sessions.py`, 8 tests + Playwright 1440px/375px).
-- [x] Fresh initialization, Phase 1 (v0) & v1→v2 migrations verified (`tests/test_migrations.py`, 5 tests).
-- [x] Clean `git archive d6720c9` passes 104/104 unit tests.
-- [x] Offline Docker build & test execution verified (`104/104` tests in 18.447s on `shopshield-verify --network none`).
+- [x] Bonus B01 (Session Management) implemented and verified (`tests/test_sessions.py`, 8 tests + Playwright 1440px/375px incl. enrolled MFA).
+- [x] Fresh initialization, Phase 1 (v0) & v1→v2 migrations & interrupted v1→v2 rollback verified (`tests/test_migrations.py`, 6 tests).
+- [x] Clean `git archive 9aca67e` passes 105/105 unit tests.
+- [x] Offline Docker build from `git archive 9aca67e` passes 105/105 tests in 19.579s (`--network none`).
 - [x] Dependency audit (`pip-audit 2.10.1`: 0 vulnerabilities) & static scan (`bandit 1.9.4`: 2 triaged `B608` FPs) recorded.
 - [x] CI workflow YAML & local job commands verified (`SS-08`).
 - [x] No application secrets tracked in Git.

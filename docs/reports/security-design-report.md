@@ -3,12 +3,12 @@
 - **Course:** CET431 — Software Security
 - **Owners:** Yassin & Ziad | **Reviewer:** Kamel (Independent human review pending)
 - **Team:** Omar Abduh (Lead/Integration), Yassin (Identity/Accounts), Ziad (Shopping/Business Logic), Kamel (Security Design/Review), Larry (Verification/Evidence)
-- **Tested Code Revision:** `d6720c93957ae7c1a005654785380c8c03d11d77` (Python 3.12.16, Flask 3.1.3, PyOTP 2.9.0, SQLite 3.55.0)
+- **Tested Code Revision:** `9aca67eff57974c961793ad1bdfde9504e306b9b` (code fixes `d6720c9`, Python 3.12.16, Flask 3.1.3, PyOTP 2.9.0, SQLite 3.55.0)
 
 ## 1. Executive Summary
 ShopShield is a local Python 3.12 / Flask 3.1.3 / SQLite e-commerce web application engineered for CET431 Software Security. Its primary objective is to demonstrate verifiable, defense-in-depth software security controls across authentication, centralized authorization, business-rule integrity, atomic financial transactions, session lifecycle management, and structured security auditing. All products, coupons, 500 EGP initial store-credit balances, and orders are fictional demo data; the application is strictly scoped to a local course environment.
 
-At code revision `d6720c9`, ShopShield passes **104/104** automated unit tests locally and in an isolated offline Docker container (`--network none`), passes `pip-audit 2.10.1` with zero known vulnerabilities, and passes live Playwright browser verification across desktop (`1440x900`) and mobile (`375x844`) viewports.
+At code/test revision `9aca67e`, ShopShield passes **105/105** automated unit tests locally and in an isolated offline Docker container (`--network none`), passes `pip-audit 2.10.1` with zero known vulnerabilities, and passes live Playwright browser verification across desktop (`1440x900`) and mobile (`375x844`) viewports.
 
 ## 2. Project Scope & Functional Requirements
 ShopShield implements eight mandatory feature groups (`F01`–`F08`) and one discretionary bonus feature (`B01`):
@@ -62,13 +62,20 @@ ShopShield intentionally uses a minimal dependency footprint (`Flask==3.1.3`, `P
 | **Elevation of Privilege** | Customer accessing `/admin`; self-disablement; form mass-assignment | `users.role`, `admin.py` | `@admin_required` live DB check, explicit column allowlists, self-disablement 403 | `access.py`, `account.py`, `admin.py` |
 
 ### DREAD Prioritization (1–10 Scale)
-| Risk | D | R | E | A | D | Avg | Score Rationale & Control Verification |
-|---|---|---|---|---|---|---|---|
-| Client-side price/total tampering | 9 | 9 | 9 | 9 | 8 | **8.8** | Direct financial integrity impact, trivial to attempt via form edit; mitigated by `pricing.py` + HMAC `review_token` (`test_checkout.py`). |
-| Cross-account IDOR (orders/rewards) | 8 | 8 | 8 | 7 | 8 | **7.8** | Exposes private order/reward data by changing URL/code; mitigated by `WHERE id=? AND user_id=?` and owner-bound `reward_grants` (`test_checkout.py`, `test_newsletter.py`). |
-| CSRF on state-changing routes | 7 | 7 | 7 | 8 | 7 | **7.2** | Any authenticated user could be tricked into mutations; mitigated by `protect_forms` `hmac.compare_digest` check (`test_csrf_input.py`, `test_sessions.py`). |
-| Session hijacking / lingering sessions | 8 | 6 | 6 | 7 | 7 | **6.8** | Mitigated by `HttpOnly`, `SameSite=Lax`, 8h expiry, live `is_active`/`role` checks, and B01 `revoke_other_sessions` (`test_sessions.py`). |
-| Unencrypted TOTP seed in local SQLite | 6 | 3 | 3 | 5 | 4 | **4.2** | Requires host/DB file compromise; accepted residual risk for local demo, mitigated operationally by private DB/backup permissions. |
+| Risk | Damage | Reproducibility | Exploitability | Affected Users | Discoverability | Average |
+|---|---|---|---|---|---|---|
+| 1. Client-side price/total tampering | 9 | 9 | 9 | 9 | 8 | **8.8** |
+| 2. Cross-account IDOR (orders/rewards) | 8 | 8 | 8 | 7 | 8 | **7.8** |
+| 3. CSRF on state-changing routes | 7 | 7 | 7 | 8 | 7 | **7.2** |
+| 4. Session hijacking / lingering sessions | 8 | 6 | 6 | 7 | 7 | **6.8** |
+| 5. Unencrypted TOTP seed in local SQLite | 6 | 3 | 3 | 5 | 4 | **4.2** |
+
+**DREAD Score Rationale & Control Verification:**
+1. **Client-side price/total tampering (Avg 8.8):** Direct financial integrity impact and trivial to attempt via form modification; mitigated by `pricing.py` server-side calculation and HMAC `review_token` (`test_checkout.py`).
+2. **Cross-account IDOR on orders & rewards (Avg 7.8):** Exposes private order/reward data by changing URL or coupon code; mitigated by `WHERE id=? AND user_id=?` and owner-bound `reward_grants` (`test_checkout.py`, `test_newsletter.py`).
+3. **CSRF on state-changing routes (Avg 7.2):** Any authenticated user could be tricked into unintended mutations; mitigated by `protect_forms` `hmac.compare_digest` check (`test_csrf_input.py`, `test_sessions.py`).
+4. **Session hijacking / lingering sessions (Avg 6.8):** Mitigated by `HttpOnly`, `SameSite=Lax`, 8-hour expiry, live `is_active`/`role` checks, and B01 `revoke_other_sessions` (`test_sessions.py`).
+5. **Unencrypted TOTP seed in local SQLite (Avg 4.2):** Requires host or database file compromise; accepted residual risk for local demo, mitigated operationally by private DB/backup permissions.
 
 ## 7. Authorization Design (Lab 7 Decision Matrix)
 ShopShield maps policy decisions across four active models and documents two absent models:
@@ -106,9 +113,20 @@ Every lecture (`L01`–`L09`), laboratory (`Lab 1`–`Lab 9`, noting `Lab 6` was
 | **L04–L05** Auth, Credentials & MFA | PBKDF2-SHA256, 1h `#token`, 5-attempt lockout, TOTP, isolated Labs 4/5 | `test_app.py`, `test_email_confirmation.py`, `test_two_factor.py`, `test_identity_labs.py` |
 | **L06–L07** Cross-Topic & Authorization Models | RBAC, ABAC, PBAC, ReBAC mapped; DAC/MAC documented absent | `docs/architecture/authorization-matrix.md`, `test_access.py`, `test_admin.py` |
 | **L08** Sessions & Identity Protocols | 8h server sessions, `HttpOnly`/`SameSite=Lax`/`Secure`, B01 revocation, Lab 8 mock SSO | `test_logout_revocation.py`, `test_sessions.py`, `test_identity_labs.py` |
-| **L09** Verification & Evidence | `unittest` (104 tests), offline Docker, `pip-audit`, `bandit` triage, Playwright B01 | `docs/execution/VERIFICATION.md`, `docs/evidence/B01/` |
+| **L09** Verification & Evidence | `unittest` (105 tests), offline Docker, `pip-audit`, `bandit` triage, Playwright B01 | `docs/execution/VERIFICATION.md`, `docs/evidence/B01/` |
 
 ## 11. Verification Summary, Limitations & Conclusion
-- **Verification:** **104/104** unit tests pass locally (`Python 3.12.16`), on a clean `git archive` of `d6720c9`, and in offline Docker (`--network none`). `pip-audit 2.10.1` reports 0 vulnerabilities; `bandit 1.9.4` reports 2 Medium `B608` false positives in `admin.py` (triaged). Live Playwright Chromium `141.0.7390.37` verified B01 at `1440x900` and `375x844`.
+- **Verification:** **105/105** unit tests pass locally (`Python 3.12.16`), on a clean `git archive` of `9aca67e`, and in offline Docker (`--network none`). `pip-audit 2.10.1` reports 0 vulnerabilities; `bandit 1.9.4` reports 2 Medium `B608` false positives in `admin.py` (triaged). Live Playwright Chromium `141.0.7390.37` verified B01 (password-only and enrolled-MFA stale reauth) at `1440x900` and `375x844`.
 - **Limitations:** Local demo only; unencrypted TOTP seeds in SQLite; Labs 4/5/8 are isolated simulations (`test_identity_labs.py`); OWASP ZAP passive scan, physical mobile devices, remote CI run (blocked by push hold), and genuine human timed assessment (Phase 13) remain pending.
 - **References:** Flask 3.1.3 docs, Python `sqlite3` docs, Werkzeug security docs, PyOTP docs, RFC 6238, NIST SP 800-63B, CET431 Lectures 1–9 & Labs 1–9.
+
+## 12. Appendix: Database Schema Summary (Version 2)
+| Table | Key Columns & Constraints | Security Purpose |
+|---|---|---|
+| `users` | `id`, `email` (UNIQUE), `password_hash`, `display_name`, `is_active` (0/1), `role` (`customer`/`admin`) | Identity, PBKDF2-SHA256 credentials, active & role enforcement |
+| `email_verifications` | `user_id` (PK), `token_hash` (UNIQUE), `expires_at`, `confirmed` | Single-use 1h email confirmation |
+| `auth_sessions` | `token_hash` (PK), `user_id`, `expires_at`, `created_at`, `last_verified_at` | 8h server sessions, B01 listing & 15m reauthentication |
+| `two_factor` & `challenges` | `user_id`, `secret`, `enabled`, `last_counter`, `failures`, `locked_until` | Replay-protected TOTP & 5-min server-bound MFA challenges |
+| `products`, `coupons`, `cart_*` | `is_active`, `revision` (>0), `percentage` (1–100), `kind` (`public`/`private`) | Optimistic concurrency & server-authoritative pricing |
+| `wallets`, `orders`, `order_*`, `reward_grants` | `balance`, `checkout_id` (UNIQUE), `redeemed_order_id` (UNIQUE) | Atomic debit, idempotent checkout, immutable receipts, 1 grant/account |
+| `security_events` | `occurred_at`, `actor_id`, `action`, `target_id`, `affected_count` (>=0 or NULL), `outcome`, `correlation_id` | Redacted allowlisted audit trail (v2 schema) |

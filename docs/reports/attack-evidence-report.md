@@ -2,7 +2,7 @@
 
 - **Course:** CET431 — Software Security
 - **Owner:** Larry | **Reviewer:** Kamel (Independent human review pending)
-- **Tested Code Revision:** `d6720c93957ae7c1a005654785380c8c03d11d77`
+- **Tested Code Revision:** `9aca67eff57974c961793ad1bdfde9504e306b9b` (code fixes `d6720c9`)
 - **Environment:** Python 3.12.16 (`.venv`), Docker 29.8.0 (`--network none`), Chromium `141.0.7390.37`, Flask 3.1.3, PyOTP 2.9.0, SQLite 3.55.0
 
 ## 1. Executive Summary & Methodology
@@ -28,20 +28,21 @@ This report compiles ShopShield's defensive verification evidence, isolated naiv
 ## 3. Bonus B01 & Audit Remediation Evidence (SS-01, SS-02, SS-03, SS-07)
 - **SS-01 Active-Only Session Revocation:** Using a controlled clock (`patch('sessions.time.time')`), revoking when only expired or boundary (`expires_at == now`) sessions exist reports `"No other active sessions were found."` and `affected_count = 0`; mixed active+expired revokes only active others and reports the exact active count (`test_sessions.py:test_ss01_expired_cutoff_and_mixed_sessions_with_controlled_clock`).
 - **SS-02 Single-Denial Audit Guarantee:** Invalid CSRF, missing confirmation, wrong password, wrong/reused MFA, and 429 rate-limit responses on `/account/sessions/revoke-others` each produce **exactly one** `security_events` row (`action='sessions_revoke_others'`, `outcome='denied'`, `affected_count=NULL`) with zero duplicate `'access'` events (`test_sessions.py:test_ss02_single_denial_event_per_failure_path`).
-- **SS-03 Typed Event Counts (`v2` Migration):** `migrations.py` upgrades v0/v1 databases to `user_version=2` adding `security_events.affected_count INTEGER CHECK(affected_count IS NULL OR affected_count >= 0)`, preserving v1 rows (`test_migrations.py:test_v1_to_v2_upgrade_preserves_legacy_events_and_rolls_back`).
-- **SS-07 Live Browser Verification (Chromium `141.0.7390.37`):** Verified A1, A2, and B1 independent contexts at `1440x900` and `375x844` with zero horizontal overflow, keyboard focus, stale password + TOTP reconfirmation, A2 session invalidation, and repeat-zero behavior. Sanitized captures:
+- **SS-03 Typed Event Counts (`v2` Migration):** `migrations.py` upgrades v0/v1 databases to `user_version=2` adding `security_events.affected_count INTEGER CHECK(affected_count IS NULL OR affected_count >= 0)`, preserving v1 rows, and verifying authorizer-interrupted `v1 -> v2` rollback/reopen/retry (`test_migrations.py:test_v1_to_v2_upgrade_preserves_history_and_supports_new_events`, `test_v1_to_v2_interrupted_rollback_reopen_and_retry`).
+- **SS-07 Live Browser Verification (Chromium `141.0.7390.37`):** Verified A1, A2, and B1 independent contexts at `1440x900` and `375x844` with zero horizontal overflow, keyboard focus, stale password-only & enrolled-MFA reconfirmation, A2 session invalidation, and repeat-zero behavior. Sanitized captures:
   - [Desktop listing (1440px)](../evidence/B01/sessions-list-1440.png) · [Mobile listing (375px)](../evidence/B01/sessions-list-375.png)
   - [Desktop stale reauth (1440px)](../evidence/B01/sessions-reauth-1440.png) · [Mobile stale reauth (375px)](../evidence/B01/sessions-reauth-375.png)
+  - [Desktop enrolled-MFA reauth (1440px)](../evidence/B01/sessions-reauth-mfa-1440.png) · [Mobile enrolled-MFA reauth (375px)](../evidence/B01/sessions-reauth-mfa-375.png)
   - [Desktop revoked (1440px)](../evidence/B01/sessions-revoked-1440.png) · [Mobile revoked (375px)](../evidence/B01/sessions-revoked-375.png)
   - [Desktop repeat zero (1440px)](../evidence/B01/sessions-repeat-1440.png) · [Mobile repeat zero (375px)](../evidence/B01/sessions-repeat-375.png)
 
-![B01 Active Sessions Desktop 1440px](../evidence/B01/sessions-list-1440.png)
+![Figure 1: B01 Active Sessions Desktop 1440x900 — Current session badge, UTC timestamps, legacy label (Revision d6720c9)](../evidence/B01/sessions-list-1440.png)
 
-![B01 Stale Reauthentication Mobile 375px](../evidence/B01/sessions-reauth-375.png)
+![Figure 2: B01 Enrolled-MFA Stale Reauthentication Mobile 375x844 — Empty password and authenticator inputs (Revision 9aca67e)](../evidence/B01/sessions-reauth-mfa-375.png)
 
 ## 4. Automated Suite, Static Analysis & Dependency Results (Lab 9)
-- **Local `.venv` (`python -m unittest discover -s tests -v`):** **104 passed, 0 failed** in 14.008s.
-- **Clean `git archive d6720c9`:** **104 passed, 0 failed** in 13.780s.
+- **Local `.venv` (`python -m unittest discover -s tests -v`):** **105 passed, 0 failed** in 13.894s.
+- **Clean `git archive 9aca67e`:** **105 passed, 0 failed** (see `VERIFICATION.md`).
 - **`pip-audit 2.10.1` (`-r requirements.txt`):** `No known vulnerabilities found` (`Flask==3.1.3`, `PyOTP==2.9.0`).
 - **`bandit 1.9.4` (1,089 LOC):** 0 High, 0 Low, 2 Medium (`B608` at `admin.py:93,104`). Triaged as false positives: `table`, `where`, and `fields` are hardcoded literal constants; all values are parameterized.
 
