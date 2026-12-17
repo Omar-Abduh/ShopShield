@@ -225,6 +225,9 @@ def create_app(config=None):
     from account import register_profile
     register_profile(app, get_db)
 
+    from sessions import register_sessions
+    register_sessions(app, get_db)
+
     from newsletter import register_newsletter
     register_newsletter(app, get_db)
 
