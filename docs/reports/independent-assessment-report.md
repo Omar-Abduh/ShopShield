@@ -16,13 +16,13 @@ Testing is strictly authorized only against the team's local ShopShield instance
 - **Remediation Owners:** Omar, Yassin, Ziad
 - **Recovery Owner:** Omar
 - **Assessment Window:** *Pending scheduling*
-- **Candidate Revision:** *To be recorded at candidate freeze*
+- **Candidate Revision:** `d6720c93957ae7c1a005654785380c8c03d11d77` (plus evidence/documentation commits)
 
 ## 3. Environment Details
 - Python 3.12.16, Flask 3.1.3, PyOTP 2.9.0, SQLite 3.55.0, Docker 29.8.0, Mailpit v1.27.4.
 
 ## 4. Executive Summary
-*Pending completion of the timed exercise.* Automated baseline verification (`100/100` unit tests passing locally and in offline Docker, `pip-audit` clean, `bandit` triaged) provides pre-assessment confidence but does not substitute for independent human review.
+*Pending completion of the timed exercise.* Automated baseline verification (`104/104` unit tests passing locally, on clean `git archive d6720c9`, and in offline Docker `--network none`; `pip-audit` clean; `bandit` triaged; Playwright B01 browser verification passed at 1440px and 375px) provides pre-assessment confidence but does not substitute for independent human review.
 
 ## 5. Findings Register & Severity Rationale
 See [Findings Register](findings-register.md). Severity will be rated using DREAD/impact on confidentiality (private orders, TOTP seeds, session tokens), integrity (credit balance, order snapshots, roles), and availability (lockouts, recovery).

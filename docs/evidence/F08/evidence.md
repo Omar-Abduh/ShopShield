@@ -9,7 +9,7 @@
 - **Implementation file:** `response_headers.py`, `templates/base.html`, `static/style.css`, `Dockerfile`, `compose.yaml`
 - **Implementation function:** `register_headers`, `browser_headers`, `request_error`
 - **Test name:** `test_ui.py` (4 tests), `test_response_headers.py`, `test_mailpit.py`
-- **Git revision:** `bf99a9d` (and CI workflow update)
+- **Git revision:** `d6720c93957ae7c1a005654785380c8c03d11d77` (verified on clean archive; historical baseline bf99a9d) (and CI workflow update)
 - **Environment:** Python 3.12.16, Docker 29.8.0 (`--network none`), Chromium 141.0.7390.37 (prior run)
 - **Date:** 2026-12-17
 - **Sanitized screenshot or output:** `docs/evidence/F08/profile-375.png`, `profile-1440.png`, `receipt-375.png`, `receipt-1440.png`

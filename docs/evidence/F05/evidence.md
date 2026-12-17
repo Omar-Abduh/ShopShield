@@ -9,7 +9,7 @@
 - **Implementation file:** `shop.py`, `pricing.py`, `events.py`
 - **Implementation function:** `checkout`, `purchase`, `review_token`, `order_detail`, `orders`
 - **Test name:** `test_checkout.py` (12 tests), `test_events.py:test_checkout_outcomes_and_redaction`
-- **Git revision:** `bf99a9d`
+- **Git revision:** `d6720c93957ae7c1a005654785380c8c03d11d77` (verified on clean archive; historical baseline bf99a9d)
 - **Environment:** Python 3.12.16 `.venv` and Python 3.12 Docker (`--network none`)
 - **Date:** 2026-12-17
 - **Sanitized screenshot or output:** `test_interrupted_order_rolls_back_every_table ... ok`, `test_retry_returns_same_receipt_after_identical_cart_rebuilt ... ok`

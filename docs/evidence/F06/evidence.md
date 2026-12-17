@@ -9,7 +9,7 @@
 - **Implementation file:** `account.py`, `templates/account.html`
 - **Implementation function:** `register_profile`, `account`, `profile`
 - **Test name:** `test_profile.py` (3 tests), `test_account_security.py` (2 tests)
-- **Git revision:** `bf99a9d`
+- **Git revision:** `d6720c93957ae7c1a005654785380c8c03d11d77` (verified on clean archive; historical baseline bf99a9d)
 - **Environment:** Python 3.12.16 `.venv` and Python 3.12 Docker (`--network none`)
 - **Date:** 2026-12-17
 - **Sanitized screenshot or output:** `test_save_edit_and_sign_in_again ... ok`, `test_recent_orders_are_private ... ok`

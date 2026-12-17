@@ -4,16 +4,18 @@
 - **Feature ID:** B01 (Discretionary Bonus)
 - **Course reference:** L07, L08, A01, A05
 - **Requirement:** List active unexpired sessions for the authenticated user (`GET /account/sessions`), display current-session badge and honest legacy timestamps, and allow revoking all other sessions (`POST /account/sessions/revoke-others`) with CSRF, explicit confirmation, and recent-authentication reconfirmation (password + enrolled TOTP when stale > 15 min) in one transaction.
-- **Expected behavior:** A1 revokes A2 without affecting A1 or B1; repeating revocation returns 0 affected; no raw session tokens or `token_hash` values appear in HTML or `security_events`.
-- **Actual observed behavior:** All 6 tests in `tests/test_sessions.py` pass locally and in offline Docker (`--network none`), including concurrent revocation, stale auth reconfirmation, and event redaction.
-- **Implementation file:** `sessions.py`, `templates/sessions.html`, `templates/_sessions.html`, `events.py`, `app.py`
-- **Implementation function:** `register_sessions`, `sessions`, `revoke_other_sessions`, `_verify_reauth`
-- **Test name:** `test_sessions.py` (6 tests)
-- **Git revision:** Phase 11 working tree (pending commit)
-- **Environment:** Python 3.12.16 `.venv` and Python 3.12 Docker (`--network none`)
+- **Expected behavior:** A1 revokes only active A2 (`expires_at > now`) without affecting A1, B1, or counting expired sessions; repeating revocation returns 0 affected; every denial path logs exactly 1 `sessions_revoke_others` `denied` event; success logs `target_id=uid` and `affected_count=deleted`; no raw session tokens or `token_hash` values appear in HTML or `security_events`.
+- **Actual observed behavior:** All 8 tests in `tests/test_sessions.py` pass locally, on a clean `git archive` of `d6720c9`, and in offline Docker (`--network none`). Live Playwright Chromium `141.0.7390.37` verified A1/A2/B1 contexts at `1440x900` and `375x844` with zero horizontal overflow, keyboard focus, stale password + TOTP reconfirmation, A2 invalidation, and repeat-zero behavior.
+- **Implementation file:** `sessions.py`, `templates/sessions.html`, `templates/_sessions.html`, `events.py`, `app.py`, `migrations.py`
+- **Implementation function:** `register_sessions`, `sessions`, `revoke_other_sessions`, `_verify_reauth`, `audit_denials`, `upgrade`
+- **Test name:** `tests/test_sessions.py` (8 tests), `tests/test_events.py` (2 tests), `tests/test_migrations.py` (5 tests)
+- **Git revision:** `d6720c93957ae7c1a005654785380c8c03d11d77`
+- **Environment:** Python 3.12.16 `.venv`, clean `git archive`, Python 3.12 Docker (`--network none`), Chromium `141.0.7390.37`
 - **Date:** 2026-12-17
-- **Sanitized screenshot or output:** `Ran 6 tests in 2.867s — OK`
-- **Reviewer:** Kamel (Pending independent human review)
-- **Status:** Implemented and automated tests passed; awaiting independent human review
-- **Limitations:** Bonus credit is discretionary and subject to instructor grading.
+- **Sanitized screenshot or output:**
+  - `Ran 104 tests in 14.008s — OK` (`.venv`), `Ran 104 tests in 13.780s — OK` (clean archive `d6720c9`)
+  - Screenshots: [sessions-list-1440.png](sessions-list-1440.png), [sessions-list-375.png](sessions-list-375.png), [sessions-reauth-1440.png](sessions-reauth-1440.png), [sessions-reauth-375.png](sessions-reauth-375.png), [sessions-revoked-1440.png](sessions-revoked-1440.png), [sessions-revoked-375.png](sessions-revoked-375.png), [sessions-repeat-1440.png](sessions-repeat-1440.png), [sessions-repeat-375.png](sessions-repeat-375.png)
+- **Reviewer:** Kamel (Pending independent human review) / Codex (Pending independent re-review)
+- **Status:** Implemented & locally verified; awaiting independent human & Codex review
+- **Limitations:** Bonus credit is discretionary; physical mobile device unchecked.
 - **Follow-up owner:** Yassin (code) / Kamel (review)

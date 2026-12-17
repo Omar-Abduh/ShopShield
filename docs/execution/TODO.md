@@ -1,5 +1,7 @@
 # ShopShield Execution TODO
 
+> **Active Remediation Tracker:** [REMEDIATION-TODO.md](REMEDIATION-TODO.md) (SS-01 through SS-08).
+
 Status legend:
 - `[ ]` Pending
 - `[~]` In progress
@@ -149,7 +151,28 @@ Status legend:
 | P11-05 | Write failing session-management tests (`tests/test_sessions.py`) | Yassin | Kamel | P11-01..04 | [x] | TDD failing tests for A1/A2/B1, CSRF, confirmation, recent auth | `tests/test_sessions.py` | - | Pending | - |
 | P11-06..14 | Implement `GET /account/sessions` in `sessions.py`, `templates/sessions.html`, `templates/_sessions.html`, account link | Yassin | Kamel | P11-05 | [x] | Shows active unexpired sessions for user, current badge, timestamps, no hashes | `tests/test_sessions.py` | - | Pending | - |
 | P11-15..28 | Implement `POST /account/sessions/revoke-others` with CSRF, confirmation, recent-auth (password + enrolled MFA reconfirmation), single transaction, event logging, mobile/keyboard UI | Yassin | Kamel | P11-06..14 | [x] | Revokes other sessions only, preserves A1 & B1, logs count only | `tests/test_sessions.py` | - | Pending | - |
-| P11-29..50 | Run full acceptance tests (`P11-29`..`P11-48`), update docs and add B01 evidence | Yassin/Larry | Kamel | P11-15..28 | [R] | All 6 session tests & full 100-test suite pass; B01 evidence recorded | `tests/test_sessions.py` | `docs/evidence/B01/evidence.md` | Pending | Bonus credit discretionary; awaiting Kamel review |
+| P11-29 | Acceptance test: anonymous access | Yassin | Kamel | P11-15..28 | [R] | Anonymous GET->302, POST->302 | `test_access_guards_anonymous_pending_mfa_and_disabled` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-30 | Acceptance test: pending MFA access | Yassin | Kamel | P11-15..28 | [R] | Pending MFA GET->302, POST->302 | `test_access_guards_anonymous_pending_mfa_and_disabled` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-31 | Acceptance test: disabled account access | Yassin | Kamel | P11-15..28 | [R] | Disabled GET->302, POST->400 | `test_access_guards_anonymous_pending_mfa_and_disabled` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-32 | Acceptance test: expired session handling | Yassin | Kamel | P11-15..28 | [R] | Expired excluded from list & revoke count (SS-01) | `test_ss01_expired_cutoff_and_mixed_sessions_with_controlled_clock` | `docs/evidence/B01/evidence.md` | `d6720c9` | Awaiting Kamel review |
+| P11-33 | Acceptance test: current-session identification | Yassin | Kamel | P11-15..28 | [R] | Current session marked server-side | `test_session_listing_excludes_expired_and_other_users_and_hides_hashes` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-34 | Acceptance test: session ownership | Yassin | Kamel | P11-15..28 | [R] | A1 sees only A's sessions | `test_session_listing_excludes_expired_and_other_users_and_hides_hashes` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-35 | Acceptance test: successful revocation | Yassin | Kamel | P11-15..28 | [R] | A2 invalidated on next request | `test_revoke_others_scenario_and_repeat_and_event_redaction` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-36 | Acceptance test: current-session preservation | Yassin | Kamel | P11-15..28 | [R] | A1 remains authenticated | `test_revoke_others_scenario_and_repeat_and_event_redaction` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-37 | Acceptance test: other-account preservation | Yassin | Kamel | P11-15..28 | [R] | B1 remains authenticated | `test_revoke_others_scenario_and_repeat_and_event_redaction` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-38 | Acceptance test: repeated revocation | Yassin | Kamel | P11-15..28 | [R] | Repeat returns 0 affected | `test_revoke_others_scenario_and_repeat_and_event_redaction` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-39 | Acceptance test: missing CSRF | Yassin | Kamel | P11-15..28 | [R] | Missing CSRF -> 400 + 1 denial | `test_csrf_and_confirmation_required` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-40 | Acceptance test: invalid CSRF | Yassin | Kamel | P11-15..28 | [R] | Invalid CSRF -> 400 + 1 denial | `test_ss02_single_denial_event_per_failure_path` | `docs/evidence/B01/evidence.md` | `d6720c9` | Awaiting Kamel review |
+| P11-41 | Acceptance test: missing confirmation | Yassin | Kamel | P11-15..28 | [R] | Missing `confirm=yes` -> 400 + 1 denial | `test_ss02_single_denial_event_per_failure_path` | `docs/evidence/B01/evidence.md` | `d6720c9` | Awaiting Kamel review |
+| P11-42 | Acceptance test: stale authentication | Yassin | Kamel | P11-15..28 | [R] | Stale without password -> 400 | `test_stale_authentication_requires_password_and_mfa_reconfirmation` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-43 | Acceptance test: incorrect password reconfirmation | Yassin | Kamel | P11-15..28 | [R] | Wrong password -> 400 + 1 denial | `test_ss02_single_denial_event_per_failure_path` | `docs/evidence/B01/evidence.md` | `d6720c9` | Awaiting Kamel review |
+| P11-44 | Acceptance test: incorrect MFA reconfirmation | Yassin | Kamel | P11-15..28 | [R] | Wrong/reused MFA -> 400 + 1 denial | `test_ss02_single_denial_event_per_failure_path` | `docs/evidence/B01/evidence.md` | `d6720c9` | Awaiting Kamel review |
+| P11-45 | Acceptance test: successful recent-auth refresh | Yassin | Kamel | P11-15..28 | [R] | `last_verified_at` updated on success | `test_stale_authentication_requires_password_and_mfa_reconfirmation` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-46 | Acceptance test: concurrent session changes | Yassin | Kamel | P11-15..28 | [R] | Concurrent revoke safe under `BEGIN IMMEDIATE` | `test_concurrent_revocation_is_safe` | `docs/evidence/B01/evidence.md` | `b2df226` | Awaiting Kamel review |
+| P11-47 | Acceptance test: event redaction | Yassin | Kamel | P11-15..28 | [R] | `affected_count` stored; no hashes in events | `test_revoke_others_scenario_and_repeat_and_event_redaction` | `docs/evidence/B01/evidence.md` | `d6720c9` | Awaiting Kamel review |
+| P11-48 | Browser verification of B01 (375px & 1440px) | Larry | Kamel | P11-15..28 | [R] | Playwright A1/A2/B1 + 8 screenshots | Playwright B01 script | `docs/evidence/B01/` | `d6720c9` | Physical mobile unchecked |
+| P11-49 | Update relevant documentation for B01 | Yassin | Kamel | P11-48 | [x] | `README.md`, `security.md`, `design-report.md` updated | - | `README.md` | `f51934f` | - |
+| P11-50 | Add B01 evidence records | Larry | Kamel | P11-48 | [x] | `docs/evidence/B01/evidence.md` & screenshots linked | - | `docs/evidence/B01/evidence.md` | `5a12e91` | Awaiting Kamel review |
 
 ---
 
@@ -158,7 +181,21 @@ Status legend:
 
 | ID | Description | Owner | Reviewer | Deps | Status | Acceptance Criteria | Tests | Evidence | Commit | Limitations |
 |---|---|---|---|---|---|---|---|---|---|---|
-| P12-01..15 | Reconcile docs, create `feature-acceptance.md`, `course-coverage.md`, `traceability-matrix.md`, link revisions/tests, verify links & screenshots | Larry/Kamel | Omar/Yassin/Ziad | P01..11 | [x] | All matrices complete and links valid | - | `docs/evidence/` | Pending | - |
+| P12-01 | Review `docs/security.md` | Larry | Omar | P01..11 | [x] | `security.md` reconciled with v2 schema & denials | - | `docs/security.md` | `5a12e91` | - |
+| P12-02 | Review `docs/evidence/index.md` | Larry | Omar | P01..11 | [x] | `index.md` links all matrices & feature folders | - | `docs/evidence/index.md` | `5a12e91` | - |
+| P12-03 | Review `docs/verification.md` | Larry | Omar | P01..11 | [x] | Historical runs preserved; current runs in `VERIFICATION.md` | - | `docs/execution/VERIFICATION.md` | `5a12e91` | - |
+| P12-04 | Reconcile implementation-plan checkboxes | Larry | Team | P12-01..03 | [x] | Historical plan preserved; current state tracked in `TODO.md` | - | `docs/execution/TODO.md` | `5a12e91` | - |
+| P12-05 | Remove contradictory current-state descriptions | Larry | Team | P12-01..04 | [x] | Draft/pending labels consistent across reports | - | `docs/reports/*` | `f51934f` | - |
+| P12-06 | Preserve historical Phase 1 records | Larry | Team | - | [x] | Phase 1 docs & deck untouched | - | `ShopShield-Phase-1-Presentation.pptx` | `7b885ce` | - |
+| P12-07 | Create feature-acceptance matrix | Larry | Kamel | P11 | [x] | F01–F08 & B01 mapped | - | `docs/evidence/feature-acceptance.md` | `5a12e91` | Awaiting human review |
+| P12-08 | Create course-coverage matrix | Larry/Kamel | Omar | P09 | [x] | L01–L09, Labs 1–9, A01–A06 mapped | - | `docs/evidence/course-coverage.md` | `5a12e91` | Lab 6 absent |
+| P12-09 | Create requirements traceability matrix | Larry | Omar | P12-07 | [x] | Req → Threat → Code → Test → Evidence mapped | - | `docs/evidence/traceability-matrix.md` | `5a12e91` | - |
+| P12-10 | Link each evidence record to implementation | Larry | Kamel | P12-07 | [x] | Exact files & functions listed in `F01..B01/evidence.md` | - | `docs/evidence/` | `5a12e91` | - |
+| P12-11 | Link each record to actual test | Larry | Kamel | P12-10 | [x] | Exact test modules/methods listed | - | `docs/evidence/` | `5a12e91` | - |
+| P12-12 | Link each record to tested Git revision | Larry | Kamel | P12-11 | [x] | Reconciled to code SHA `d6720c9` | - | `docs/evidence/` | Pending | - |
+| P12-13 | Assign independent review ownership | Kamel/Larry | Team | P12-07 | [R] | Kamel/Larry assigned per feature; human sign-off pending | - | `docs/evidence/feature-acceptance.md` | `5a12e91` | Awaiting human sign-off |
+| P12-14 | Verify all Markdown links | Larry | Omar | P12-12 | [x] | Relative links & file paths checked | - | `docs/execution/VERIFICATION.md` | Pending | - |
+| P12-15 | Review all screenshots for sensitive information | Larry | Kamel | SS-07 | [x] | F08 & B01 PNGs inspected; zero tokens/passwords/hashes | - | `docs/evidence/B01/`, `docs/evidence/F08/` | Pending | - |
 | P12-F01..B01 | Collect sanitized evidence records for F01–F08 and B01 | Larry | Kamel | P12-01..15 | [x] | Evidence folders `docs/evidence/F01..B01` populated | - | `docs/evidence/` | Pending | - |
 | P12-L01..Lab9 | Document lecture L01–L09 & Lab 1–9 coverage | Larry/Kamel | Omar | P12-01..15 | [x] | All topics mapped with honest status | - | `docs/evidence/course-coverage.md` | Pending | Lab 6 absent |
 | P12-TM | Complete architecture, data-flow, authorization-matrix, and threat-model docs | Kamel | Omar/Ziad | P03, P09 | [x] | `docs/architecture/` populated with Mermaid diagrams, STRIDE, DREAD, boundaries | - | `docs/architecture/` | Pending | - |
@@ -172,7 +209,18 @@ Status legend:
 
 | ID | Description | Owner | Reviewer | Deps | Status | Acceptance Criteria | Tests | Evidence | Commit | Limitations |
 |---|---|---|---|---|---|---|---|---|---|---|
-| P13-01..12 | Prepare assessment scope, local env, candidate SHA, participants, window, recovery owner, fictional dataset, backup, findings register, report template, retest register, boundaries | Kamel/Larry | Omar | P12-FREEZE | [x] | All coordination & template docs ready | - | `docs/reports/findings-register.md`, `docs/reports/independent-assessment-report.md` | Pending | - |
+| P13-01 | Create assessment scope document | Kamel | Omar | P12-FREEZE | [x] | Scope & exclusions documented | - | `docs/reports/findings-register.md` | `f51934f` | - |
+| P13-02 | Record authorized local environment | Kamel | Omar | P13-01 | [x] | `127.0.0.1:5000` & `:8025` recorded | - | `docs/reports/findings-register.md` | `f51934f` | - |
+| P13-03 | Record candidate Git revision | Kamel | Omar | P13-01 | [x] | `d6720c93957ae7c1a005654785380c8c03d11d77` recorded | - | `docs/reports/independent-assessment-report.md` | Pending | - |
+| P13-04 | Record approved participants | Kamel | Omar | P13-01 | [x] | Kamel & Larry (Red), Omar/Yassin/Ziad (Blue) | - | `docs/reports/findings-register.md` | `f51934f` | - |
+| P13-05 | Record agreed assessment window | Kamel | Omar | P13-01 | [!] | Window scheduled by team/instructor | - | `docs/reports/findings-register.md` | `f51934f` | Blocked: awaiting scheduling |
+| P13-06 | Record recovery owner | Kamel | Omar | P13-01 | [x] | Omar assigned recovery owner | - | `docs/reports/findings-register.md` | `f51934f` | - |
+| P13-07 | Prepare fictional dataset | Kamel | Omar | P13-01 | [x] | `alice@`, `bob@`, `admin@example.com` defined | - | `docs/reports/findings-register.md` | `f51934f` | - |
+| P13-08 | Verify disposable backup is available | Omar | Kamel | P13-01 | [x] | SQLite `.backup` restore verified | - | `docs/execution/VERIFICATION.md` | `5a12e91` | - |
+| P13-09 | Prepare findings register | Kamel | Larry | P13-01 | [x] | Empty findings table ready | - | `docs/reports/findings-register.md` | `f51934f` | - |
+| P13-10 | Prepare assessment report template | Kamel | Larry | P13-01 | [x] | Deliverable D marked DRAFT | - | `docs/reports/independent-assessment-report.md` | `f51934f` | - |
+| P13-11 | Prepare independent retest register | Kamel | Larry | P13-01 | [x] | Retest table ready | - | `docs/reports/findings-register.md` | `f51934f` | - |
+| P13-12 | Record boundaries and exclusions | Kamel | Omar | P13-01 | [x] | Local-only scope & exclusions recorded | - | `docs/reports/findings-register.md` | `f51934f` | - |
 | P13-13..28 | Execute genuine human timed assessment, record findings, remediate, retest | Kamel/Larry | Team | P13-01..12 | [!] | Genuine human findings & retests recorded | - | `docs/reports/independent-assessment-report.md` | - | Blocked: requires genuine independent human participation |
 
 ---

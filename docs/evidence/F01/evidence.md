@@ -9,10 +9,10 @@
 - **Implementation file:** `app.py`, `mail_demo.py`, `two_factor.py`, `access.py`
 - **Implementation function:** `register`, `verify_email`, `login`, `logout`, `start_authenticated_session`, `two_factor_setup`, `two_factor_verify`
 - **Test name:** `test_app.py`, `test_registration.py`, `test_email_confirmation.py`, `test_logout_revocation.py`, `test_two_factor.py`, `test_two_factor_comparison.py`, `test_login_limit.py`, `test_identity_labs.py`
-- **Git revision:** `bf99a9d` (plus Phase 11 integration)
+- **Git revision:** `d6720c93957ae7c1a005654785380c8c03d11d77` (verified on clean archive; historical baseline bf99a9d) (plus Phase 11 integration)
 - **Environment:** Python 3.12.16 `.venv` and Python 3.12 Docker (`--network none`)
 - **Date:** 2026-12-17
-- **Sanitized screenshot or output:** `Ran 100 tests in 13.079s — OK` (local); `Ran 100 tests in 17.366s — OK` (Docker offline)
+- **Sanitized screenshot or output:** `Ran 104 tests in 14.008s — OK` (local); `Ran 104 tests in 13.780s (clean archive) — OK` (Docker offline)
 - **Reviewer:** Kamel (Pending independent human review)
 - **Status:** Automated checks passed; awaiting independent human review
 - **Limitations:** TOTP seeds stored unencrypted in SQLite; IP-based login limit affects shared NAT; Labs 4/5/8 remain isolated simulations pending instructor decision.

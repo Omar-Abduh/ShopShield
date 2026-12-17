@@ -9,7 +9,7 @@
 - **Implementation file:** `admin.py`, `access.py`, `templates/admin/*`, `templates/base.html`
 - **Implementation function:** `register_admin`, `admin_users`, `admin_status`, `create_product`, `create_coupon`, `manage_item`, `set_active`
 - **Test name:** `test_admin.py` (6 tests), `test_access.py` (3 tests), `test_ui.py:test_admin_controls_identify_their_targets`
-- **Git revision:** `bf99a9d`
+- **Git revision:** `d6720c93957ae7c1a005654785380c8c03d11d77` (verified on clean archive; historical baseline bf99a9d)
 - **Environment:** Python 3.12.16 `.venv` and Python 3.12 Docker (`--network none`)
 - **Date:** 2026-12-17
 - **Sanitized screenshot or output:** `test_product_lifecycle ... ok`, `test_coupon_lifecycle ... ok`, `test_status_confirmation_and_revocation ... ok`

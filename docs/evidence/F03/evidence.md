@@ -9,7 +9,7 @@
 - **Implementation file:** `shop.py`, `pricing.py`, `templates/cart.html`
 - **Implementation function:** `cart`, `render_cart`, `add_to_cart`, `change_cart`, `cart_data`
 - **Test name:** `test_checkout.py`, `test_admin.py:test_product_lifecycle`, `test_ui.py:test_cart_controls_name_the_item`
-- **Git revision:** `bf99a9d`
+- **Git revision:** `d6720c93957ae7c1a005654785380c8c03d11d77` (verified on clean archive; historical baseline bf99a9d)
 - **Environment:** Python 3.12.16 `.venv` and Python 3.12 Docker (`--network none`)
 - **Date:** 2026-12-17
 - **Sanitized screenshot or output:** `test_update_and_remove_only_use_valid_quantities ... ok`

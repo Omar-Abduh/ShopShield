@@ -1,23 +1,23 @@
 # ShopShield Execution Status
 
-**Current Phase:** Phases 01–12, 13 (Prep), and 14 (Drafts/Deliverables) Complete -> Final Verification
+**Current Phase:** Local Remediation (SS-01..SS-08) Complete — Push on Hold for Codex Independent Re-Review
+**Code Revision:** `d6720c93957ae7c1a005654785380c8c03d11d77`
 **Date:** 2026-12-17
 
 ## Completed
-- **Phases 01–10:** Verified existing implementation and 94 baseline tests; verified SQLite backup/restore; updated `.github/workflows/tests.yml` to `actions/checkout@v5` and `actions/setup-python@v6`.
-- **Phase 11 (Bonus B01):** Implemented `sessions.py`, `templates/sessions.html`, `templates/_sessions.html`, `events.py` (`sessions_revoke_others`), `app.py` registration, and 6 TDD tests in `tests/test_sessions.py`.
-- **Phase 12 (Evidence & Candidate):** Created `docs/architecture/{architecture.md,data-flow.md,authorization-matrix.md,threat-model.md}`, `docs/evidence/{index.md,feature-acceptance.md,course-coverage.md,traceability-matrix.md}`, `docs/evidence/F01..F08/evidence.md`, `docs/evidence/B01/evidence.md`, and `docs/execution/release-checklist.md`. Ran `pip-audit 2.10.1` (0 vulnerabilities) and `bandit 1.9.4` (2 triaged `B608` false positives).
-- **Phase 13 (Prep):** Created `docs/reports/findings-register.md` and `docs/reports/independent-assessment-report.md` (marked DRAFT). Genuine human timed assessment remains `[!]` Blocked awaiting Kamel and Larry.
-- **Phase 14 (Handover):** Updated `README.md`, created `docs/reports/{security-design-report.md,attack-evidence-report.md}`, `docs/demo/{demo-script.md,speaker-notes.md,instructor-questions.md,rehearsal-checklist.md,offline-fallback.md}`, and generated `submission/` deliverables (`.docx`, `.pdf`, `.pptx`, checklist).
+- **SS-01, SS-02, SS-03 (`d6720c9`):** Fixed active-only session revocation (`expires_at > now`), single-denial auditing (`ENDPOINT_ACTIONS` mapping + removed duplicate denial log), and separated `security_events.affected_count` via v2 schema migration.
+- **SS-07:** Verified B01 in live Chromium `141.0.7390.37` across A1/A2/B1 contexts at `1440x900` and `375x844`; captured 8 sanitized screenshots in `docs/evidence/B01/`.
+- **SS-04:** Rebuilt `ShopShield-Security-Design-Report` (8 pages with embedded architecture & DFD PNGs), `ShopShield-Attack-Evidence-Report` (4 pages with B01 screenshots), `ShopShield-Independent-Assessment-Report` (2 pages, DRAFT), `ShopShield-Submission-Checklist` (1 page), and `ShopShield-Final-Presentation.pptx` (15 slides).
+- **SS-05, SS-06, SS-08:** Reconciled `d6720c9` SHA and 104-test counts across evidence records, expanded grouped `TODO.md` rows (`P11-29..50`, `P12-01..15`, `P13-01..12`), and validated `.github/workflows/tests.yml` locally.
 
 ## Test Results
 | Test group | Passed | Failed | Skipped |
 |---|---|---|---|
-| Full suite (`.venv` Python 3.12.16) | 100 | 0 | 0 |
-| Offline Docker (`shopshield-verify --network none`) | 100 | 0 | 0 |
+| Local `.venv` (Python 3.12.16) | 104 | 0 | 0 |
+| Clean `git archive d6720c9` | 104 | 0 | 0 |
 
 ## Remaining Gaps / Blockers
-- Independent human timed assessment (`P13-13`..`P13-28`) by Kamel & Larry.
-- Independent human review sign-off (`[R]`) on Phases 02–12.
-- Instructor decisions (`DEC-01`..`DEC-05`): submission deadline, channel, 5-person confirmation, Lab 6 availability, Labs 4/5/8 simulation scope.
-- Physical mobile device check & OWASP ZAP passive baseline scan.
+- **Push Hold:** Remote push and remote GitHub Actions verification (`SS-08`) are blocked pending Codex independent re-review and Omar's authorization.
+- **Human Reviews & Timed Assessment:** Independent team reviews (`[R]`) and genuine timed assessment (`P13-13`..`P13-28`) by Kamel & Larry remain pending.
+- **Instructor Decisions (`DEC-01`..`DEC-05`):** Deadline, submission channel, 5-person confirmation, Lab 6, Labs 4/5/8 scope.
+- **Unrun Tools:** OWASP ZAP passive scan and physical mobile device test.

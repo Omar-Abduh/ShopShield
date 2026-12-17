@@ -9,7 +9,7 @@
 - **Implementation file:** `catalogue.py`, `templates/index.html`, `templates/product.html`
 - **Implementation function:** `register_catalogue`, `index`, `product`
 - **Test name:** `test_catalogue.py`, `test_literal_search.py`, `test_product_id_bounds.py`, `test_unexpected_catalogue_inputs.py`, `test_sql_comparison.py`
-- **Git revision:** `bf99a9d`
+- **Git revision:** `d6720c93957ae7c1a005654785380c8c03d11d77` (verified on clean archive; historical baseline bf99a9d)
 - **Environment:** Python 3.12.16 `.venv` and Python 3.12 Docker (`--network none`)
 - **Date:** 2026-12-17
 - **Sanitized screenshot or output:** `test_search_escapes_html_and_does_not_run_sql ... ok`, `test_out_of_range_product_id_is_not_found ... ok`
