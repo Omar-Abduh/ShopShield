@@ -1,0 +1,7 @@
+# ShopShield Individual Speaker Notes
+
+- **Omar (Architecture & Admin — 2m30s total):** Emphasize why ShopShield uses minimal dependencies (`Flask`, `PyOTP`, `sqlite3`), how `migrations.py` preserves Phase 1 data, how `access.py` centralizes `BEGIN IMMEDIATE` + live DB role/active checks, and why admins cannot disable themselves or read customer receipts.
+- **Yassin (Identity, Profile & Sessions — 2m45s total):** Explain PBKDF2-SHA256 password hashing, 1-hour `#token` fragment confirmation, server-bound TOTP challenges, strict 1–60 char display-name validation, and B01 session revocation with 15-minute recent-authentication reconfirmation.
+- **Ziad (Catalogue, Pricing, Newsletter & Checkout — 3m00s):** Explain literal `LIKE` escaping, server-authoritative whole-EGP pricing in `pricing.py`, the 30% combined cap and largest-remainder allocation, single-grant atomic newsletter issuance, HMAC `review_token`, and idempotent `checkout_id` retries.
+- **Larry (Verification & Evidence — 2m00s):** Present the 100-test suite (local + offline Docker), paired naive-vs-defended comparisons (`A01`–`A06`, Labs 1–3), `pip-audit` (0 vulns), and `bandit` triage (2 `B608` false positives).
+- **Kamel (Security Design & Assessment — 1m45s):** Present STRIDE/DREAD prioritization, Lab 7 access-control model mapping (RBAC/ABAC/PBAC/ReBAC), residual risks (unencrypted TOTP seed in local SQLite), and the current independent assessment status.

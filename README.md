@@ -9,7 +9,7 @@ ShopShield is a small Python online shop for the CET431 Software Security projec
 - Apply fictional coupons, pay with fictional store credit, and view your own demo orders.
 - Basic protections: password hashing, parameterized database queries, CSRF tokens on forms, escaped templates, and a login check for the account page.
 - Optional authenticator-app two-factor login; see [two-factor setup](docs/two-factor.md).
-- Save a display name, see recent orders and join the fictional newsletter for a one-time 10% reward. Apply the code from My account in the cart. The combined discount limit is 30%.
+- Save a display name, see recent orders, manage active sessions (`/account/sessions`), and join the fictional newsletter for a one-time 10% reward. Apply the code from My account in the cart. The combined discount limit is 30%.
 - As an admin, disable or restore users, manage products and set public coupon rates.
 
 This is not ready for real users or public deployment.
@@ -33,7 +33,7 @@ To stop the demo, run `docker compose down` in the same terminal. The named volu
 
 ## Run locally
 
-Requires Python 3.9 or later. In a terminal inside this folder:
+Requires Python 3.12 (tested on 3.12.16 with Flask 3.1.3 and PyOTP 2.9.0). In a terminal inside this folder:
 
 ```sh
 python3 -m venv .venv
@@ -70,7 +70,7 @@ If Mailpit is unavailable during registration, wait for the service to restart a
 
 Sign in again after an admin promotion. The shop limits server sessions to eight hours. Set SHOPSHIELD_PUBLIC_URL to the HTTPS origin when using TLS so the browser receives a Secure cookie. Protect the SQLite database and backups because they contain readable authenticator seeds. See [identity coverage](docs/identity-coverage.md) for the simulated course exercises.
 
-See [Phase 1 requirements and design](docs/phase-1-requirements-design.md) and the [security coverage matrix](docs/security.md) for the current scope and open work.
+See [Phase 1 requirements and design](docs/phase-1-requirements-design.md), the [security coverage matrix](docs/security.md), [architecture & threat model](docs/architecture/threat-model.md), [evidence index](docs/evidence/index.md), and [demo & reports](docs/reports/security-design-report.md) for the current scope and open work.
 
 ## Architecture
 

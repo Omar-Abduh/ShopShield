@@ -1,0 +1,38 @@
+# ShopShield Independent Assessment Report (DRAFT)
+
+> **DRAFT NOTICE:** This report is a structured template prepared for Deliverable D. Genuine independent timed assessment by Kamel and Larry has **not** yet occurred. Do not present this draft as a completed assessment or claim a zero-finding result.
+
+## Cover
+- **Project:** ShopShield (CET431 — Software Security)
+- **Document:** Independent Timed Assessment Report (Deliverable D)
+- **Owner:** Kamel
+- **Status:** Draft — Pending Independent Human Assessment
+
+## 1. Scope & Authorization
+Testing is strictly authorized only against the team's local ShopShield instance (`127.0.0.1:5000`) and local Mailpit (`127.0.0.1:8025`) using fictional accounts and disposable SQLite databases.
+
+## 2. Participants & Assessment Window
+- **Assessors:** Kamel, Larry
+- **Remediation Owners:** Omar, Yassin, Ziad
+- **Recovery Owner:** Omar
+- **Assessment Window:** *Pending scheduling*
+- **Candidate Revision:** *To be recorded at candidate freeze*
+
+## 3. Environment Details
+- Python 3.12.16, Flask 3.1.3, PyOTP 2.9.0, SQLite 3.55.0, Docker 29.8.0, Mailpit v1.27.4.
+
+## 4. Executive Summary
+*Pending completion of the timed exercise.* Automated baseline verification (`100/100` unit tests passing locally and in offline Docker, `pip-audit` clean, `bandit` triaged) provides pre-assessment confidence but does not substitute for independent human review.
+
+## 5. Findings Register & Severity Rationale
+See [Findings Register](findings-register.md). Severity will be rated using DREAD/impact on confidentiality (private orders, TOTP seeds, session tokens), integrity (credit balance, order snapshots, roles), and availability (lockouts, recovery).
+
+## 6. Business Impact, Remediation & Retests
+- **Business Impact:** *Pending*
+- **Remediation Status & Fix Commits:** *Pending*
+- **Independent Retest Results:** *Pending*
+- **Outstanding Findings:** *Pending*
+
+## 7. Limitations & Conclusion
+- **Limitations:** Automated unit tests and developer self-checks cannot replace independent human assessment. Physical mobile devices and OWASP ZAP passive baseline remain unchecked in this environment.
+- **Conclusion:** *Pending genuine human assessment and retest sign-off.*
