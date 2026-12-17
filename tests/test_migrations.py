@@ -79,19 +79,99 @@ class MigrationTests(unittest.TestCase):
         init_db()
         self.assertEqual(self.db.execute('PRAGMA user_version').fetchone()[0], 2)
 
-    def test_v1_to_v2_upgrade_preserves_legacy_events_and_rolls_back(self):
-        self.legacy()
-        init_db()
-        # Simulate a v1 database before v2 migration
-        self.db.execute('INSERT INTO security_events (occurred_at, actor_id, action, target_id, outcome, correlation_id) '
-                        "VALUES (1000, 7, 'sessions_revoke_others', 2, 'success', 'legacy-corr')")
-        self.db.execute('PRAGMA user_version = 1')
-        self.db.commit()
+    def v1_populated(self):
+        self.db.executescript(Path(__file__).with_name('v1_schema.sql').read_text())
+        self.db.executescript("""
+            INSERT INTO users(id,email,password_hash,role,is_active) VALUES (7,'v1@example.com','hash','customer',1);
+            INSERT INTO email_verifications VALUES (7,NULL,0,1);
+            INSERT INTO products(id,name,description,price) VALUES (1,'Notebook','Lined',75);
+            INSERT INTO coupons(code,percentage,kind) VALUES ('WELCOME5',5,'public'),('THANKS10',10,'public');
+            INSERT INTO wallets VALUES (7,425);
+            INSERT INTO orders(id,user_id,total,checkout_id) VALUES (3,7,75,'chk-v1');
+            INSERT INTO security_events(id,occurred_at,actor_id,action,target_id,outcome,correlation_id) VALUES
+                (1,1000,7,'sessions_revoke_others',2,'success','v1-old-count'),
+                (2,1001,7,'sessions_revoke_others',NULL,'denied','v1-denied'),
+                (3,1002,7,'checkout',3,'success','v1-checkout');
+        """)
+
+    def test_v1_to_v2_upgrade_preserves_history_and_supports_new_events(self):
+        from events import record
+        self.v1_populated()
+        self.assertEqual(self.db.execute('PRAGMA user_version').fetchone()[0], 1)
+        cols_before = [r[1] for r in self.db.execute('PRAGMA table_info(security_events)')]
+        self.assertNotIn('affected_count', cols_before)
+        before_events = [dict(r) for r in self.db.execute('SELECT * FROM security_events ORDER BY id')]
+        before_orders = [dict(r) for r in self.db.execute('SELECT * FROM orders ORDER BY id')]
+
         init_db()
         self.assertEqual(self.db.execute('PRAGMA user_version').fetchone()[0], 2)
-        row = self.db.execute('SELECT target_id, affected_count FROM security_events WHERE correlation_id=?', ('legacy-corr',)).fetchone()
-        self.assertEqual(row['target_id'], 2)
-        self.assertIsNone(row['affected_count'])
+        cols_after = [r[1] for r in self.db.execute('PRAGMA table_info(security_events)')]
+        self.assertEqual(cols_after.count('affected_count'), 1)
+
+        after_orders = [dict(r) for r in self.db.execute('SELECT * FROM orders ORDER BY id')]
+        self.assertEqual(after_orders, before_orders)
+        for old, new in zip(before_events, self.db.execute('SELECT * FROM security_events ORDER BY id')):
+            self.assertIsNone(new['affected_count'])
+            for k, v in old.items():
+                self.assertEqual(new[k], v)
+
+        with self.app.test_request_context():
+            record(self.db, 'sessions_revoke_others', 'success', target_id=7, affected_count=2)
+            record(self.db, 'sessions_revoke_others', 'success', target_id=7, affected_count=0)
+            record(self.db, 'checkout', 'success', target_id=3)
+            self.db.commit()
+        new_rows = [dict(r) for r in self.db.execute('SELECT action,target_id,affected_count FROM security_events WHERE id > 3 ORDER BY id')]
+        self.assertEqual(new_rows, [
+            {'action': 'sessions_revoke_others', 'target_id': 7, 'affected_count': 2},
+            {'action': 'sessions_revoke_others', 'target_id': 7, 'affected_count': 0},
+            {'action': 'checkout', 'target_id': 3, 'affected_count': None},
+        ])
+
+    def test_v1_to_v2_interrupted_rollback_reopen_and_retry(self):
+        self.v1_populated()
+        self.assertEqual(self.db.execute('PRAGMA user_version').fetchone()[0], 1)
+        self.assertNotIn('affected_count', [r[1] for r in self.db.execute('PRAGMA table_info(security_events)')])
+        backup = sqlite3.connect(self.path.with_suffix('.v1backup'))
+        self.addCleanup(backup.close)
+        self.db.backup(backup)
+        before = list(backup.iterdump())
+
+        reached_pragma = False
+
+        def deny_v2_pragma(op, arg1, arg2, *args):
+            nonlocal reached_pragma
+            if op == sqlite3.SQLITE_PRAGMA and arg1 == 'user_version' and arg2 == '2':
+                reached_pragma = True
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        self.db.set_authorizer(deny_v2_pragma)
+        try:
+            with self.assertRaises(sqlite3.DatabaseError):
+                init_db()
+        finally:
+            self.db.set_authorizer(None)
+
+        self.assertTrue(reached_pragma)
+        self.assertFalse(self.db.in_transaction)
+        self.db.close()
+
+        with sqlite3.connect(self.path) as reopened:
+            self.assertEqual(reopened.execute('PRAGMA user_version').fetchone()[0], 1)
+            self.assertNotIn('affected_count', [r[1] for r in reopened.execute('PRAGMA table_info(security_events)')])
+            self.assertEqual(list(reopened.iterdump()), before)
+            reopened.execute('INSERT INTO security_events(occurred_at,actor_id,action,target_id,outcome,correlation_id) '
+                             "VALUES (1003,7,'login',NULL,'success','legacy-write')")
+        reopened.close()
+
+        # Re-open app DB connection and retry upgrade + idempotent repeat
+        from flask import g
+        g.pop('db', None)
+        init_db()
+        self.assertEqual(get_db().execute('PRAGMA user_version').fetchone()[0], 2)
+        init_db()
+        self.assertEqual(get_db().execute('PRAGMA user_version').fetchone()[0], 2)
+        self.assertIsNotNone(get_db().execute("SELECT 1 FROM security_events WHERE correlation_id='legacy-write'").fetchone())
 
     def test_promotion_requires_active_confirmed_account(self):
         self.legacy()
