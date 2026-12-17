@@ -1,21 +1,21 @@
 # ShopShield Execution Status
 
-**Current Phase:** Round 2 Remediation (SS-01..SS-09) Complete — Push on Hold for Codex Independent Re-Review
-**Final Code/Test Revision:** `9aca67eff57974c961793ad1bdfde9504e306b9b` (app fixes `d6720c9`, test fixes `9aca67e`)
+**Current Phase:** Round 3 Remediation (SS-01..SS-11) Complete — Push on Hold for Codex Re-Review
+**Final Code/Test Revision:** `7439b66e6755fa7a3aaa422541dd6cf409465f08` (app fixes `d6720c9`, v1→v2 migration tests `9aca67e`, SS-10 tests `7439b66`)
 **Date:** 2026-12-17
 
-## Completed in Round 2
-- **46-Task Restoration (`R2-01`):** Restored all 46 original tasks (`BASE-01..03`, `S1-01..04`, `S2-01..05`, `S3-01..05`, `S4-01..06`, `S5-01..04`, `S6-01..04`, `S7-01..06`, `S8-01..03`, `END-01..06`) into `REMEDIATION-TODO.md` with 0 missing/extra/duplicate IDs.
-- **SS-09 (`9aca67e`):** Added isolated `tests/v1_schema.sql` fixture and permanent `v1 -> v2` upgrade + authorizer-interrupted rollback/reopen/retry tests in `tests/test_migrations.py`; replaced hardcoded `'000000'` TOTP in `tests/test_sessions.py` with deterministic invalid code + consumed-counter replay under a controlled clock.
-- **SS-07:** Captured enrolled-MFA empty reauthentication screenshots (`sessions-reauth-mfa-1440.png`, `sessions-reauth-mfa-375.png`) in Chromium `141.0.7390.37` and inspected for redaction & overflow.
-- **SS-04, SS-05, SS-06:** Split DREAD table/rationale in Security Design Report (8p), added B01 MFA screenshot & captions in Attack Evidence Report (4p), upgraded 15-slide branded `ShopShield-Final-Presentation.pptx` with diagrams, screenshots, and speaker notes, and reconciled all provenance/TODO entries.
+## Completed in Round 3
+- **SS-10 (`7439b66`):** Replaced remaining hardcoded `'000000'` in `tests/test_sessions.py` with a deterministic invalid code under a frozen clock; checked immediate `security_events` delta (`id > high_water`) after each rejected request with distinct `correlation_id` assertions.
+- **SS-11:** Cropped lower form of `sessions-reauth-mfa-375.png` (`375x605`) for Slide 10 (`left=8.10", top=1.35", w=3.44", h=5.55"`), verified 0 shape overflows across all 15 slides, and saved rendered preview at `docs/execution/slide10-preview.png`.
+- **SS-05:** Fixed `docs/evidence/F01/evidence.md` line 15 (separating clean-archive vs offline Docker runs) and `docs/execution/VERIFICATION.md` (distinguishing 8 original B01 screenshots + 2 enrolled-MFA captures = 10 real PNGs).
+- **SS-06:** Reconciled all 18 checklist-to-companion mismatches in `REMEDIATION-TODO.md` (44 `[x]`, 2 `[!]`, 0 mismatches).
 
-## Test Results (`9aca67e`)
+## Test Results (`7439b66`)
 | Test group | Passed | Failed | Skipped |
 |---|---|---|---|
 | Local `.venv` (Python 3.12.16) | 105 | 0 | 0 |
-| Clean `git archive 9aca67e` | 105 | 0 | 0 |
-| Offline Docker (`shopshield-archive-verify --network none`) | 105 | 0 | 0 |
+| Clean `git archive 7439b66` | 105 | 0 | 0 |
+| Offline Docker (`shopshield-r3-verify --network none`) | 105 | 0 | 0 |
 
 ## Remaining Gaps / Blockers
 - **Push Hold & Remote CI (`S8-03`):** Blocked pending Codex independent re-review (`END-06`) and Omar's authorization.

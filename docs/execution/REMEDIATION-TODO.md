@@ -109,36 +109,36 @@ Status legend: `[ ]` Pending | `[~]` In progress | `[x]` Implemented & verified 
 | S3-01 | Omar (AI) | Codex | S2-02 | `affected_count` & legacy v1 interpretation documented | `[x]` | `docs/security.md` | Doc inspection | Documented nullable >=0 & v1 NULL | `f68a4b2` | `f68a4b2` | - |
 | S3-02 | Omar (AI) | Codex | S3-01 | Compatible storage & `events.record` implemented | `[x]` | `migrations.py`, `events.py` | `test_affected_count_validation` | Passed | `d6720c9` | `d6720c9` | - |
 | S3-03 | Omar (AI) | Codex | S3-02 | Fresh, legacy v0, v1 & repeat init verified | `[x]` | `tests/test_migrations.py` | `test_fresh_and_repeat`, `test_legacy_rows_survive` | Passed (Round 2 strengthens v1 fixture) | `d6720c9` | `d6720c9` | - |
-| S3-04 | Omar (AI) | Codex | S3-02 | Interrupted v1->v2 rollback, reopen & retry | `[~]` | `tests/test_migrations.py` | Round 2 `SS-09` test (`R2-02`) | Round 1 test did not interrupt v1->v2; fixing in `R2-02` | `f68a4b2` | Pending | In progress (`R2-02`) |
+| S3-04 | Omar (AI) | Codex | S3-02 | `[x]` | `tests/test_migrations.py` | `test_v1_to_v2_interrupted_rollback_reopen_and_retry` | Authorizer interrupted before `user_version=2`; reopen v1, write, retry & idempotent repeat passed | `9aca67e` | `d6720c9`, `9aca67e` | - |
 | S3-05 | Omar (AI) | Codex | S3-02 | Counts, target_id, denials & unrelated events | `[x]` | `tests/test_events.py`, `tests/test_sessions.py` | `test_checkout_outcomes_...`, `test_revoke_others_...` | Passed | `d6720c9` | `d6720c9` | - |
 | S4-01 | Omar (AI) | Codex | S1..S3 | Architecture, DFD, boundaries & matrices embedded | `[x]` | `docs/reports/security-design-report.md` | PDF inspection | Embedded PNGs & Lab 7 matrix | `f68a4b2` | `f68a4b2` | - |
 | S4-02 | Omar (AI) | Codex | S4-01 | Rationale, DREAD, limitations & refs complete | `[x]` | `docs/reports/security-design-report.md` | Round 2 layout polish (`R2-07`) | DREAD table wrapping being polished in `R2-07` | `f68a4b2` | `f68a4b2` | - |
 | S4-03 | Omar (AI) | Codex | S1..S3 | Evidence report expanded with verified results | `[x]` | `docs/reports/attack-evidence-report.md` | PDF inspection | 4 pages with B01 screenshots | `f68a4b2` | `f68a4b2` | - |
-| S4-04 | Omar (AI) | Codex | S4-01..03 | Reconcile draft assessment, PPTX, notes, checklist | `[~]` | `docs/reports/`, `submission/` | Round 2 PPTX & notes refresh (`R2-08`) | PPTX branding & speaker notes upgrading in `R2-08` | `f68a4b2` | Pending | Assessment remains DRAFT |
-| S4-05 | Omar (AI) | Codex | S4-04 | Regenerate DOCX, PDF & PPTX | `[~]` | `submission/` | Round 2 export (`R2-09`) | Pending `R2-07`..`R2-08` edits | `f68a4b2` | Pending | - |
-| S4-06 | Omar (AI) | Codex | S4-05 | Render & inspect every page/slide | `[~]` | `docs/execution/VERIFICATION.md` | Round 2 render check (`R2-09`) | Pending `R2-09` | `f68a4b2` | Pending | - |
-| S5-01 | Omar (AI) | Codex | S1..S3 | Identify tested code SHA & preserve history | `[~]` | `docs/evidence/` | Provenance audit (`R2-05`) | Reconciling `bf99a9d`, `f51934f`, `d6720c9` | `f68a4b2` | Pending | - |
-| S5-02 | Omar (AI) | Codex | S5-01 | Reconcile F01–F08 & B01 with actual tests | `[~]` | `docs/evidence/feature-acceptance.md` | Provenance audit (`R2-05`) | Updating B01 count & F08 history | `f68a4b2` | Pending | - |
-| S5-03 | Omar (AI) | Codex | S5-02 | Validate links, anchors, named tests & exports | `[~]` | `docs/execution/VERIFICATION.md` | Link & symbol check (`R2-06`) | Pending | `f68a4b2` | Pending | - |
-| S5-04 | Omar (AI) | Codex | S5-03 | Compare code & handoff SHAs, rerun if needed | `[ ]` | `docs/execution/VERIFICATION.md` | `git diff --stat` (`R2-12`) | Pending final commits | - | Pending | - |
-| S6-01 | Omar (AI) | Codex | BASE-03 | Expand grouped task IDs in `TODO.md` | `[~]` | `docs/execution/TODO.md` | Round 2 expansion (`R2-06`) | Expanding `P11-01..28` & checking all ranges | `f68a4b2` | Pending | - |
-| S6-02 | Omar (AI) | Codex | S6-01 | Fill actual commit refs & evidence paths | `[~]` | `docs/execution/TODO.md` | Round 2 audit (`R2-06`) | Replacing remaining `Pending` refs | `f68a4b2` | Pending | - |
-| S6-03 | Omar (AI) | Codex | S6-02 | Reconcile STATUS, DECISIONS, VERIFICATION, checklist | `[~]` | `docs/execution/` | Round 2 audit (`R2-06`) | Pending final counts | `f68a4b2` | Pending | - |
+| S4-04 | Omar (AI) | Codex | S4-01..03 | `[x]` | `docs/reports/`, `submission/` | PPTX, notes, checklist & DRAFT inspection | Branded 15-slide PPTX, speaker notes, checklist & DRAFT assessment aligned | `8ec9b19` | `8ec9b19` | Assessment remains DRAFT |
+| S4-05 | Omar (AI) | Codex | S4-04 | `[x]` | `submission/` | DOCX, PDF & PPTX export verification | Design (8p), Evidence (4p), Assessment (2p DRAFT), Checklist (1p), PPTX (15 slides) | `8ec9b19` | `8ec9b19` | - |
+| S4-06 | Omar (AI) | Codex | S4-05 | `[x]` | `docs/execution/slide10-preview.png`, `docs/execution/VERIFICATION.md` | PDF page render & Slide 10 preview check | All 8 Design PDF pages, 4 Evidence PDF pages & 15 slides (0 overflows) inspected | `8ec9b19` | `8ec9b19` | - |
+| S5-01 | Omar (AI) | Codex | S1..S3 | `[x]` | `docs/evidence/`, `docs/execution/VERIFICATION.md` | Provenance audit | Distinct SHAs preserved: `bf99a9d` (94), `f51934f` (100), `d6720c9` (104), `9aca67e` (105), `7439b66` (105) | `7439b66` | `8ec9b19` | - |
+| S5-02 | Omar (AI) | Codex | S5-01 | `[x]` | `docs/evidence/feature-acceptance.md`, `docs/evidence/F01/evidence.md` | F01–F08 & B01 provenance audit | F01 clean-archive vs Docker separated; B01 updated to 8 tests + 10 PNGs | `7439b66` | `8ec9b19` | - |
+| S5-03 | Omar (AI) | Codex | S5-02 | `[x]` | `docs/execution/VERIFICATION.md` | Link, anchor, named-test & export check | Relative links, anchors & named tests verified; no links to untracked prompts | `8ec9b19` | `8ec9b19` | - |
+| S5-04 | Omar (AI) | Codex | S5-03 | `[x]` | `docs/execution/VERIFICATION.md` | `git diff --stat 7439b66..HEAD` | Only docs, evidence, previews & submission files changed after `7439b66` | `7439b66` | `8ec9b19` | - |
+| S6-01 | Omar (AI) | Codex | BASE-03 | `[x]` | `docs/execution/TODO.md` | Task expansion audit | `P11-01..50`, `P12-01..15`, `P13-01..12` expanded individually; 46 original tasks restored | `8ec9b19` | `8ec9b19` | - |
+| S6-02 | Omar (AI) | Codex | S6-01 | `[x]` | `docs/execution/TODO.md`, `docs/execution/REMEDIATION-TODO.md` | Commit & evidence ref audit | Actual SHAs (`96c71d2`..`7439b66`) & evidence paths filled | `8ec9b19` | `8ec9b19` | - |
+| S6-03 | Omar (AI) | Codex | S6-02 | `[x]` | `docs/execution/` | Status, decisions, verification & checklist audit | All 4 execution docs reconciled to `7439b66` & 105 tests | `8ec9b19` | `8ec9b19` | - |
 | S6-04 | Omar (AI) | Codex | S6-01 | Separate human, instructor, CI & rehearsal deps | `[x]` | `docs/execution/release-checklist.md` | Doc inspection | Separated clearly | `f68a4b2` | `f68a4b2` | - |
 | S7-01 | Omar (AI) | Codex | S1..S3 | Prepare disposable A1, A2, B1 contexts | `[x]` | `docs/evidence/B01/evidence.md` | Playwright script | Passed (Chromium 141.0.7390.37) | `d6720c9` | `d6720c9` | - |
 | S7-02 | Omar (AI) | Codex | S7-01 | Verify desktop list, timestamps, owner, badge | `[x]` | `docs/evidence/B01/sessions-list-1440.png` | Playwright 1440x900 | Passed | `d6720c9` | `d6720c9` | - |
 | S7-03 | Omar (AI) | Codex | S7-01 | Verify mobile layout, keyboard & confirm | `[x]` | `docs/evidence/B01/sessions-list-375.png` | Playwright 375x844 | Passed (0 overflow) | `d6720c9` | `d6720c9` | Physical device unchecked |
-| S7-04 | Omar (AI) | Codex | S7-01 | Verify stale auth, MFA, failure & recovery | `[~]` | `docs/evidence/B01/` | Round 2 MFA screenshots (`R2-04`) | Adding empty enrolled-MFA screenshots at 375/1440 | `d6720c9` | Pending | - |
+| S7-04 | Omar (AI) | Codex | S7-01 | `[x]` | `docs/evidence/B01/sessions-reauth-mfa-1440.png`, `375.png` | Playwright B01 MFA scripts | Empty password+TOTP fields, rejected MFA, valid recovery & A2 revocation verified | `9aca67e` | `8ec9b19` | Physical mobile unchecked |
 | S7-05 | Omar (AI) | Codex | S7-01 | Verify A2 revoke, A1/B1 continuity, repeat & expiry | `[x]` | `docs/evidence/B01/evidence.md` | Playwright assertions | Passed | `d6720c9` | `d6720c9` | - |
-| S7-06 | Omar (AI) | Codex | S7-04 | Inspect & link redacted screenshots at both widths | `[~]` | `docs/evidence/B01/evidence.md` | Visual inspection (`R2-04`) | 8 inspected; 2 MFA screenshots pending `R2-04` | `f68a4b2` | Pending | - |
+| S7-06 | Omar (AI) | Codex | S7-04 | `[x]` | `docs/evidence/B01/evidence.md` | Visual inspection | All 10 PNGs (8 original + 2 enrolled-MFA) inspected & linked at 375/1440 | `9aca67e` | `8ec9b19` | - |
 | S8-01 | Omar (AI) | Codex | BASE-01 | Inspect workflow versions, permissions, triggers, YAML | `[x]` | `.github/workflows/tests.yml` | `pyyaml` check | `contents: read`, `checkout@v5`, `setup-python@v6` | `96c71d2` | `96c71d2` | - |
 | S8-02 | Omar (AI) | Codex | S8-01 | Reproduce CI job locally & record results | `[x]` | `docs/execution/VERIFICATION.md` | Clean-env `unittest` | Passed | `d6720c9` | `96c71d2` | - |
 | S8-03 | Omar | Codex | S8-02 | Remote run & Node warning check after push | `[!]` | `docs/execution/VERIFICATION.md` | Blocked | Requires Codex re-review & push auth | - | - | Push on hold |
-| END-01 | Omar (AI) | Codex | S1..S8 | Clean local & offline Docker suites on final code | `[ ]` | `docs/execution/VERIFICATION.md` | Clean archive + Docker (`R2-10`) | Pending Round 2 code commit | - | Pending | - |
-| END-02 | Omar (AI) | Codex | END-01 | Verify recovery, dependencies & integration | `[ ]` | `docs/execution/VERIFICATION.md` | `pip check`, `pip-audit`, `.backup` (`R2-10`) | Pending | - | Pending | - |
-| END-03 | Omar (AI) | Codex | END-02 | Review diffs, attribution, secrets & unrelated files | `[ ]` | `docs/execution/STATUS.md` | `git diff`, `git status` (`R2-11`) | Pending | - | Pending | - |
-| END-04 | Omar (AI) | Codex | END-03 | Prepare SS-01..SS-09 review packet & repro guide | `[ ]` | Final response | Handoff packet (`R2-12`) | Pending | - | Pending | - |
-| END-05 | Omar (AI) | Codex | END-04 | Record remaining blockers & stop without pushing | `[ ]` | `docs/execution/STATUS.md` | No-push check (`R2-12`) | Pending | - | Pending | - |
+| END-01 | Omar (AI) | Codex | S1..S8 | `[x]` | `docs/execution/VERIFICATION.md` | Clean archive + offline Docker (`7439b66`) | 105/105 local, clean archive & offline Docker (19.371s) passed | `7439b66` | `7439b66` | - |
+| END-02 | Omar (AI) | Codex | END-01 | `[x]` | `docs/execution/VERIFICATION.md` | `pip check`, `pip-audit`, `.backup` | `pip check` clean, `pip-audit` 0 vulns, SQLite `.backup` verified | `7439b66` | `d6720c9` | OWASP ZAP not run |
+| END-03 | Omar (AI) | Codex | END-02 | `[x]` | `docs/execution/STATUS.md` | `git diff --stat`, `git status` | Attribution accurate, 0 secrets, unrelated files & prompts preserved | `7439b66` | `7439b66` | - |
+| END-04 | Omar (AI) | Codex | END-03 | `[x]` | Final response | Review packet & repro guide | SS-01..SS-11 packet, 18-row table, parity check & repro commands delivered | `7439b66` | - | - |
+| END-05 | Omar (AI) | Codex | END-04 | `[x]` | `docs/execution/STATUS.md` | No-push verification | Blockers recorded; all commits kept local (`push on hold`) | `7439b66` | - | Push on hold |
 | END-06 | Codex | Codex | END-05 | Independent Codex review of Round 2 handoff | `[!]` | - | Reserved for Codex | Awaiting handoff | - | - | External reviewer |
 
 ---
@@ -159,6 +159,22 @@ Status legend: `[ ]` Pending | `[~]` In progress | `[x]` Implemented & verified 
 | **R2-10** | Run clean-archive test + temporary Docker image build & offline `--network none` test on final code SHA | Omar (AI) | Codex | R2-02..03 | `[x]` | 105/105 pass on clean archive `9aca67e` & offline Docker (19.579s) | `docs/execution/VERIFICATION.md` |
 | **R2-11** | Verify full handoff archive, Markdown links, attribution, secret scan & `git diff` | Omar (AI) | Codex | R2-09, R2-10 | `[x]` | Zero secrets, valid links, code-vs-handoff diff documented | `docs/execution/VERIFICATION.md` |
 | **R2-12** | Prepare final SS-01..SS-09 review packet, 46-ID reconciliation & stop without pushing | Omar (AI) | Codex | R2-11 | `[x]` | Handoff ready for Codex independent re-review | Final response |
+
+---
+
+## Round 3 Addendum (SS-10, SS-11, SS-05, SS-06)
+
+| ID | Description | Owner | Reviewer | Deps | Status | Acceptance Criteria | Observed Result / Verification Ref | Revision | Limitation |
+|---|---|---|---|---|---|---|---|---|---|
+| **R3-01** | Capture baseline, confirm original 46-task set & reproduce 18 status mismatches | Omar (AI) | Codex | - | `[x]` | `8ec9b19` recorded; 46/46 IDs verified; 18 mismatches reproduced | `S3-04, S4-04..06, S5-01..04, S6-01..03, S7-04, S7-06, END-01..05` | `8ec9b19` | - |
+| **R3-02** | **SS-10:** Make remaining wrong-code & valid-code MFA checks deterministic | Omar (AI) | Codex | R3-01 | `[x]` | Controlled clock; guaranteed-different 6-digit invalid code; valid fresh code succeeds | `tests/test_sessions.py` | `7439b66` | - |
+| **R3-03** | **SS-10:** Check audit-event delta immediately after each rejected request | Omar (AI) | Codex | R3-02 | `[x]` | High-water mark `id > prev` checked per request; 1 `sessions_revoke_others` denial, NULL `affected_count`, distinct `correlation_id` | `tests/test_sessions.py` | `7439b66` | - |
+| **R3-04** | **SS-11 & SS-04:** Fix slide 10 & inspect all 15 rendered slides | Omar (AI) | Codex | R3-01 | `[x]` | Focused crop of `sessions-reauth-mfa-375.png` fits slide 10 bounds; all 15 slides inspected; preview saved | `submission/ShopShield-Final-Presentation.pptx`, `docs/execution/slide10-preview.png` | `7439b66` | - |
+| **R3-05** | **SS-05:** Correct F01 historical attribution & B01 screenshot provenance | Omar (AI) | Codex | R3-04 | `[x]` | `F01/evidence.md` separates clean-archive vs Docker; `VERIFICATION.md` distinguishes 8 original + 2 MFA PNGs | `docs/evidence/F01/evidence.md`, `VERIFICATION.md` | `7439b66` | - |
+| **R3-06** | **SS-06:** Reconcile all 18 checklist & companion discrepancies from evidence | Omar (AI) | Codex | R3-02..05 | `[x]` | 0 mismatches; 44 `[x]` + 2 `[!]` (`S8-03`, `END-06`); parity script passes | `docs/execution/REMEDIATION-TODO.md` | `7439b66` | Human/push gates stay `[!]` |
+| **R3-07** | Run focused tests, complete clean suite & offline Docker suite | Omar (AI) | Codex | R3-02..06 | `[x]` | Focused, full `.venv`, clean archive & offline Docker suites pass | `docs/execution/VERIFICATION.md` | `7439b66` | - |
+| **R3-08** | Validate evidence links, task parity, handoff diff & final archive | Omar (AI) | Codex | R3-07 | `[x]` | All links valid; parity 46/46 & 0 mismatches; code-vs-handoff diff clean | `docs/execution/VERIFICATION.md` | `7439b66` | - |
+| **R3-09** | Deliver local review packet & stop without pushing | Omar (AI) | Codex | R3-08 | `[x]` | Complete SS-01..SS-11 report; push hold respected | Final response | `7439b66` | Push on hold |
 
 ---
 
